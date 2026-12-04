@@ -1,0 +1,8 @@
+using Metal.BaseGame;
+
+public class #SCRIPTNAME# : BaseButton
+{
+    protected override void OnClick()
+    {
+    }
+}

@@ -1,0 +1,8 @@
+{
+  "description": "Shrink Unity_RunCommand output (drop the echoed code, unescape the logs).",
+  "hooks": {
+    "PostToolUse": [
+      { "matcher": "mcp__unity-mcp__Unity_RunCommand", "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/compact-unity-output.sh\"", "timeout": 10 } ] }
+    ]
+  }
+}

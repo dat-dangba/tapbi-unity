@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+._*
+
+# Editors
+.idea/
+.vscode/
+*.swp
+
+# Secrets / local config (never commit)
+.env
+.env.*
+*.pem
+*.key
+manifest.json
+settings.local.json

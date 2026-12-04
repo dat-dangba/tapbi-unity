@@ -1,0 +1,12 @@
+using Metal.BaseGame;
+using UnityEngine;
+
+public class #SCRIPTNAME# : BaseSpawner<#SCRIPTNAME#, Transform>
+{
+    protected override bool IsDontDestroyOnLoad => false;
+
+    protected override Transform GetPrefab()
+    {
+        return null;
+    }
+}

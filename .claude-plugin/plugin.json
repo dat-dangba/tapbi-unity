@@ -1,0 +1,19 @@
+{
+  "name": "tapbi-unity",
+  "version": "0.12.0",
+  "description": "Tapbi Unity tools for Claude Code. Skill check-unity-mcp: quick, low-token check that the unity-mcp bridge reaches the open Unity Editor. Skill setup-unity-instructions: copy the project instruction template into a Unity project. Skill setup-scene: create BootstrapScene/GameScene, set Build Settings and run the Metal/Bootstrap setup menus in one MCP call. Skill create-ui: build a uGUI prefab from a Figma frame, a PSD or a PNG mockup, reusing project sprites and TMP fonts, and attach its BaseUI screen script.",
+  "author": {
+    "name": "datdb"
+  },
+  "keywords": [
+    "unity",
+    "mcp",
+    "diagnostics",
+    "setup",
+    "scenes",
+    "ugui",
+    "prefab",
+    "figma",
+    "psd"
+  ]
+}

@@ -1,0 +1,105 @@
+# Project Guidelines
+
+## 1. Overview
+- Unity {{UNITY_VERSION}}, {{RENDER_PIPELINE}}, uGUI + TextMeshPro, new Input System. Android + iOS, low/mid-end devices.
+- In-house "Metal" UPM packages (read-only, Library/PackageCache):
+  - com.ddb.metal.sdk (`Metal`): ServiceLocator, BaseBootstrap, IService interfaces.
+  - com.ddb.metal.basegame (`Metal.BaseGame`): BaseMonoBehaviour, BaseUI, BaseButton, BaseText, BaseSpawner, BaseLoading, BaseDataSave, SaveValue<T>, GameResourceManager, `Base<Xxx>Manager`.
+  - com.ddb.metal.ads (`Metal.Ads`), .iap, .firebase (`Metal.Firebase`), .game.analytics (`Metal.GameAnalytics`).
+  - com.ddb.autoreference (`Teo.AutoReference`): attribute-based reference wiring.
+- Third-party: AppLovin MAX, Google Mobile Ads, Adjust, Firebase, Unity IAP, DOTween (free, NOT Pro).
+
+## 2. Folders & scenes
+- All project content is in `Assets/_Project/`. Scripts:
+  - `Scripts/Managers/Game/<Name>Manager/` (+ `GameServices.cs`); save data classes (`DataSave` + `<Feature>Data`) in `Managers/Game/SaveManager/Data/`.
+  - `Scripts/Managers/Sdk/<Name>/` (`AdsManager`, `InAppPurchase`, `FirebaseManager/AdConfig`, `GameAnalytics`) + `SdkServices.cs`.
+  - `Scripts/UI/<ScreenName>/` (screen + its texts; its buttons in `Scripts/UI/<ScreenName>/Buttons/`), `Scripts/Enums/`, `Events/`, `GameActions/`, `Utils/`.
+- Assets: `Prefabs/UI/` (screen prefab name == BaseUI class name), `Prefabs/GamePlay/`, `Prefabs/VFX/`, `Scenes/`, `ScriptableObjects/`, `Images/`, `Fonts/`, `Audio/`, `Animations/`, `Materials/`, `Shaders/`, `Model3D/`, `Editor/`, `Resources/`.
+- Scenes:
+  - `BootstrapScene` (index 0): `SdkBootstrap` + persistent `GameBootstrap` (Save, Internet, Sound, Vibrate, NetworkTime) + `LoadingUI` (BaseLoading), which loads index 1.
+  - `GameScene` (index 1): second `GameBootstrap` (UI, Lives, Currency, Shop, Reward, Booster, Event, Game) + `Canvas/UICanvas` (screens parent) and `Toast`.
+  - Enter Play mode from BootstrapScene. Do not add scenes or change build order unless asked.
+- Never modify: `Assets/Adjust`, `MaxSdk`, `GoogleMobileAds`, `Plugins` (incl. DOTween), `GeneratedLocalRepo`, `Settings`, `Library/`, package code. Extend Metal by subclassing in `_Project`.
+- No new top-level folders in `Assets/`. Avoid `Resources/` unless runtime path loading is required.
+
+## 3. Code style (`.editorconfig` at project root is the source of truth and wins on conflict)
+- Format: UTF-8, LF, final newline, no trailing spaces, 4-space indent. Allman braces; `else`/`catch`/`finally` on new line. Indent switch labels and cases. Braces optional for one-line `if`.
+- `var` everywhere. No `this.`. Expression-bodied properties/accessors (`=>`); methods use block bodies.
+- Modifier order: `public private protected internal static readonly override virtual async`.
+- Remove unused usings/variables.
+- Naming:
+  - PascalCase: types, methods, properties, public fields, private static fields, static readonly fields.
+  - `IName` interfaces; `OnXxx` events; camelCase params/locals.
+  - `_camelCase` private fields; `_PascalCase` protected fields; `XxxInternal` internal fields; `ALL_CAPS_SNAKE` constants.
+  - Suffixes: `So` ScriptableObjects, `Manager`, `UI` screens, `Button`.
+- No namespace for project scripts (global). Use `Metal.*` namespaces; never `Eagle.Core`.
+- One public type per file, file name == type name.
+- Inspector data: `[SerializeField] private Type _name;`, never public fields; expose via read-only properties.
+- Editor-only code inside `#if UNITY_EDITOR`; editor scripts in `_Project/Editor/`.
+- `//todo:` for placeholders. Short comments, only when intent is unclear.
+
+## 4. Base classes & references
+- Never plain MonoBehaviour. Use `BaseMonoBehaviour` (`protected override` Awake/OnEnable/OnDisable/Start, call base), `BaseUI`, `BaseButton` (`protected override void OnClick()`), `BaseText`.
+- `BaseSpawner<TSpawner, T>`: override `IsDontDestroyOnLoad` and `GetPrefab()`.
+- ScriptableObject: `[CreateAssetMenu(fileName = "NewXxx", menuName = "ScriptableObject/Xxx", order = 1)]`, script in `_Project/ScriptableObjects/_Scripts/`, assets in `_Project/ScriptableObjects/`.
+- Follow the templates in `Assets/ScriptTemplates`. Prefer overriding Metal hooks over re-implementing.
+- References: wire serialized fields with AutoReference (`using Teo.AutoReference;`), not Inspector drag & drop or runtime `GetComponent`/`Find`. Works on `T`, `T[]`, `List<T>`; a single field takes the first match.
+  - Hierarchy: `[Get]`, `[GetInChildren]`, `[GetInParent]`, `[GetInSiblings]`, `[FindInScene]`; filters `[Name("X")]`, `[IgnoreSelf]`, `[Tag("X")]`, `[Layer("X")]`, `[FilterBy(nameof(M))]`. e.g. `[SerializeField, GetInChildren, Name("Progress")] private Image _progress;`
+  - Assets (ScriptableObjects, prefabs, sprites, audio...): `[FindInAssets, Path("...")]`. `Path` = full asset path WITH extension, exact and case-sensitive (no folders, no partial paths). e.g. `[SerializeField, FindInAssets, Path("Assets/_Project/ScriptableObjects/SoundSo.asset")] private SoundSo _soundSo;`
+  - Prefab fields can be typed as the prefab root component (e.g. `NoInternetUI`) or `GameObject`.
+  - Always add `Path` to single asset fields. `FindInAssets("Folder")` narrows plain asset types only; for components on prefabs the folder is ignored and every prefab is searched.
+  - Default sync: single fields keep a value that passes the filters, else re-fetch; arrays/lists always re-fetch. So moving/renaming an asset empties a `Path` field: update the path with the asset.
+  - Auto-sync on Reset, scene save, recompile; NOT on prefab save → right-click component > Sync Auto-References, or Tools > Auto-Reference > Sync all Prefabs. Editor only, never at runtime.
+  - Post-sync setup: override `LoadComponents()`.
+
+## 5. Services & managers
+- `Metal.ServiceLocator` with `ServiceLocator.Game` and `ServiceLocator.Sdk`. Services are MonoBehaviours implementing `IService` (+ optional `IInitializable`, `IAsyncInitializable`, `ITickable`, `IDisposable`), children of a `BaseBootstrap`, auto-collected and registered by concrete type.
+- `SdkBootstrap` → Sdk container, single instance. First `GameBootstrap` → Game container, DontDestroyOnLoad. GameScene's `GameBootstrap` initializes its services, then merges its children into the persistent one (after a "---------" separator) and destroys itself, so its services persist too.
+- New service placement: SDK wrapper → SdkBootstrap; core service needed during loading (save, network, audio, settings) → BootstrapScene GameBootstrap; gameplay/meta/UI → GameScene GameBootstrap. BootstrapScene services must not use GameScene services in Initialize.
+- Access only via facades `GameServices.Game/Save/Data/UI/Sound/Vibrate/Currency/Booster/Reward/Shop/Lives/Event/Internet/NetworkTime` and `SdkServices.Ads/IAP/GameAnalytics/FirebaseAnalytics/RemoteConfig`. No singletons, `Find*`, or mutable statics.
+- Add a manager: (1) script in the matching Managers folder, inheriting the Metal base or `BaseMonoBehaviour` + `IService`; (2) child GameObject named like the class under the right bootstrap; (3) facade property `public static XxxManager Xxx => ServiceLocator.Game.Get<XxxManager>();`.
+- Prefer `ITickable` over many `Update()`.
+- `Enums/ItemType.cs` groups values by `//---Group---` (Currency, Lives, Booster): add in the right group. Sounds: `Enums/SoundId.cs`.
+- Screens: `GameServices.UI.Show<TUI>(onPreShow)` / `ShowImmediately<TUI>()`; prefabs spawn under `Canvas/UICanvas`. Never place screens in scenes.
+
+## 6. Save data
+- Root `[Serializable] public partial class DataSave : BaseDataSave` (`SaveManager/Data/DataSave.cs`) holds only global values (coin, level, levelAttempt) and one field per feature data class.
+- Each feature gets its own data class, same pattern as `LivesData`/`SettingData` (Metal.BaseGame): one file per class in `Assets/_Project/Scripts/Managers/Game/SaveManager/Data/`, e.g. DailyLogin → `DailyLoginData.cs`:
+  `[Serializable] public partial class DailyLoginData { [SerializeField] private SaveValue<int> _streak = new(0); [SerializeField] private SaveValue<long> _lastClaimTime = new(); }`
+- Register it in `DataSave`: `[SerializeField] private SaveValue<DailyLoginData> _dailyLoginData = new(new DailyLoginData());`.
+- Fields are `[SerializeField] private SaveValue<T>` / `SaveList<T>` with a default in `new(...)`; class must be `partial`. A source generator creates `_foo` → `public T Foo` + `FooSaveValue` (SaveList → `Foo`): never hand-write these properties. Data classes hold state only; logic goes in the feature manager.
+- Access via `GameServices.Data.<Feature>Data.<Prop>` (e.g. `GameServices.Data.DailyLoginData.Streak++`). Setting a value marks dirty and SaveManager auto-saves (interval/pause/quit) and loads at Initialize; no manual save, no PlayerPrefs.
+- Never rename/remove saved fields or classes (names are JSON keys) without migration (`SaveManager.VERSION` + `Migrate`).
+
+## 7. SDK rules
+- Game code uses SDKs only through `SdkServices`, never MaxSdk/GoogleMobileAds/Firebase/Adjust APIs.
+- Wrap optional-module code in `HAS_METAL_ADS`, `HAS_METAL_IAP`, `HAS_METAL_FIREBASE`, `HAS_METAL_GAME_ANALYTICS`, `HAS_METAL_BASE_GAME`; must compile with any module removed.
+- Ad rules in `AdsCondition`/`AdPlacement`; config from Remote Config (`RemoteConfigData`, `AdConfig`) with safe defaults.
+- Analytics include `LevelId = GameServices.Data.Level + 1`, `LevelAttempt`, `LevelProgress = GameServices.Game.GetLevelProgress()` when available.
+- Never hardcode/log keys, tokens, ad unit ids or receipts.
+- Rewarded ads: reward only in success callback; handle not-ready and no-internet (`GameServices.Internet`).
+
+## 8. Performance
+- No per-frame allocations (LINQ, string concat/format, boxing, lambdas, new collections) in Update/ITickable.
+- No `GetComponent`/`Find*`/`Camera.main` in hot paths. Pool frequent spawns with `BaseSpawner`.
+- Events over polling; unsubscribe in OnDisable/OnDestroy. Stop coroutines on disable.
+- UI: separate static/dynamic Canvases, Raycast Target off on non-interactive graphics, no Layout Groups on changing content, TMP only.
+- Sprite atlases, mobile-sized textures, ASTC.
+- No `async void` except Unity entry points; catch and log exceptions.
+
+## 9. DOTween
+- `using DG.Tweening;` for UI/visual animation instead of coroutines/Update lerps; Animator only for complex character animation.
+- Free version: no DOTweenAnimation/Path, no TMP shortcuts → use `DOTween.To` or `DOVirtual.Float/Int`. Modules: UI, Sprite, Audio, Physics, Physics2D.
+- Lifetime: `.SetLink(gameObject)` on scene-object tweens; keep `Tween`/`Sequence` fields for replayable anims, `Kill()` before restarting and in OnDisable (or `DOKill()` on the target).
+- Paused-game UI: `.SetUpdate(true)`. Repeated anims: build once with `.SetAutoKill(false).Pause()`, then `.Restart()`.
+- Set ease explicitly; use `.OnComplete(...)` for follow-up logic. Defaults in `Resources/DOTweenSettings.asset` (safe mode on, autoKill on, recyclable off): don't change unless asked.
+- If an asmdef is added to `_Project`, create DOTween asmdefs via Tools > Demigiant > DOTween Utility Panel.
+- `BaseUI` already animates show/hide (scales `_Container`, unscaled time). Don't tween `_Container`; animate inner elements or override `IsUseAnim()` → false for a custom transition.
+
+## 10. Working rules
+- Check Metal bases and existing managers before adding classes; extend, don't duplicate.
+- Minimal changes consistent with surrounding code; don't reformat unrelated code.
+- After script edits, confirm the console compiles cleanly.
+- New prefabs/UI reuse sprites in `_Project/Images` and TMP fonts in `_Project/Fonts`.
+- Don't change Project Settings, define symbols, packages or build settings unless asked.
+- Ask before deleting assets or large structural changes.

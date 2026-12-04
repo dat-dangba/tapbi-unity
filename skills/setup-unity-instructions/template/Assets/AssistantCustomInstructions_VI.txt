@@ -1,0 +1,107 @@
+# Hướng dẫn cho Project (bản tiếng Việt để đọc)
+# Lưu ý: AI Assistant dùng bản tiếng Anh `Assets/AssistantCustomInstructions.txt`.
+# File này chỉ để tham khảo. Khi sửa quy tắc, hãy sửa cả hai bản cho khớp.
+
+## 1. Tổng quan
+- Unity {{UNITY_VERSION}}, {{RENDER_PIPELINE}}, uGUI + TextMeshPro, Input System mới. Android + iOS, máy yếu/tầm trung.
+- Các package UPM "Metal" nội bộ (chỉ đọc, trong Library/PackageCache):
+  - com.ddb.metal.sdk (`Metal`): ServiceLocator, BaseBootstrap, các interface IService.
+  - com.ddb.metal.basegame (`Metal.BaseGame`): BaseMonoBehaviour, BaseUI, BaseButton, BaseText, BaseSpawner, BaseLoading, BaseDataSave, SaveValue<T>, GameResourceManager, `Base<Xxx>Manager`.
+  - com.ddb.metal.ads (`Metal.Ads`), .iap, .firebase (`Metal.Firebase`), .game.analytics (`Metal.GameAnalytics`).
+  - com.ddb.autoreference (`Teo.AutoReference`): gán reference bằng attribute.
+- Bên thứ ba: AppLovin MAX, Google Mobile Ads, Adjust, Firebase, Unity IAP, DOTween (bản free, KHÔNG phải Pro).
+
+## 2. Thư mục & scene
+- Toàn bộ nội dung project nằm trong `Assets/_Project/`. Script:
+  - `Scripts/Managers/Game/<Name>Manager/` (+ `GameServices.cs`); class dữ liệu save (`DataSave` + `<Feature>Data`) trong `Managers/Game/SaveManager/Data/`.
+  - `Scripts/Managers/Sdk/<Name>/` (`AdsManager`, `InAppPurchase`, `FirebaseManager/AdConfig`, `GameAnalytics`) + `SdkServices.cs`.
+  - `Scripts/UI/<ScreenName>/` (màn hình + text của nó; các button của nó đặt trong `Scripts/UI/<ScreenName>/Buttons/`), `Scripts/Enums/`, `Events/`, `GameActions/`, `Utils/`.
+- Asset: `Prefabs/UI/` (tên prefab màn hình == tên class BaseUI), `Prefabs/GamePlay/`, `Prefabs/VFX/`, `Scenes/`, `ScriptableObjects/`, `Images/`, `Fonts/`, `Audio/`, `Animations/`, `Materials/`, `Shaders/`, `Model3D/`, `Editor/`, `Resources/`.
+- Scene:
+  - `BootstrapScene` (index 0): `SdkBootstrap` + `GameBootstrap` tồn tại suốt game (Save, Internet, Sound, Vibrate, NetworkTime) + `LoadingUI` (BaseLoading), load index 1.
+  - `GameScene` (index 1): `GameBootstrap` thứ hai (UI, Lives, Currency, Shop, Reward, Booster, Event, Game) + `Canvas/UICanvas` (cha của các màn hình) và `Toast`.
+  - Vào Play mode từ BootstrapScene. Không thêm scene hay đổi thứ tự build trừ khi được yêu cầu.
+- Không bao giờ sửa: `Assets/Adjust`, `MaxSdk`, `GoogleMobileAds`, `Plugins` (gồm DOTween), `GeneratedLocalRepo`, `Settings`, `Library/`, code trong package. Mở rộng Metal bằng cách kế thừa trong `_Project`.
+- Không tạo thư mục cấp cao mới trong `Assets/`. Tránh `Resources/` trừ khi bắt buộc load theo đường dẫn lúc runtime.
+
+## 3. Code style (`.editorconfig` ở thư mục gốc là chuẩn, ưu tiên khi có mâu thuẫn)
+- Định dạng: UTF-8, LF, có dòng trống cuối file, không khoảng trắng thừa cuối dòng, thụt lề 4 space. Ngoặc Allman; `else`/`catch`/`finally` xuống dòng. Thụt lề nhãn switch và case. Được bỏ ngoặc với `if` một dòng.
+- Dùng `var` ở mọi chỗ. Không dùng `this.`. Property/accessor viết dạng `=>`; method viết thân đầy đủ.
+- Thứ tự modifier: `public private protected internal static readonly override virtual async`.
+- Xóa using/biến không dùng.
+- Đặt tên:
+  - PascalCase: type, method, property, field public, field private static, field static readonly.
+  - Interface `IName`; event `OnXxx`; tham số/biến cục bộ camelCase.
+  - Field private `_camelCase`; field protected `_PascalCase`; field internal `XxxInternal`; hằng số `ALL_CAPS_SNAKE`.
+  - Hậu tố: `So` cho ScriptableObject, `Manager`, `UI` cho màn hình, `Button`.
+- Script của project không dùng namespace (global). Dùng namespace `Metal.*`; không bao giờ dùng `Eagle.Core`.
+- Mỗi file một type public, tên file == tên type.
+- Dữ liệu Inspector: `[SerializeField] private Type _name;`, không dùng public field; expose qua property chỉ đọc.
+- Code chỉ cho editor bọc trong `#if UNITY_EDITOR`; script editor đặt trong `_Project/Editor/`.
+- `//todo:` cho chỗ để trống. Comment ngắn, chỉ khi ý đồ không rõ.
+
+## 4. Base class & reference
+- Không dùng MonoBehaviour thuần. Dùng `BaseMonoBehaviour` (`protected override` Awake/OnEnable/OnDisable/Start, gọi base), `BaseUI`, `BaseButton` (`protected override void OnClick()`), `BaseText`.
+- `BaseSpawner<TSpawner, T>`: override `IsDontDestroyOnLoad` và `GetPrefab()`.
+- ScriptableObject: `[CreateAssetMenu(fileName = "NewXxx", menuName = "ScriptableObject/Xxx", order = 1)]`, script đặt trong `_Project/ScriptableObjects/_Scripts/`, asset đặt trong `_Project/ScriptableObjects/`.
+- Viết theo các template trong `Assets/ScriptTemplates`. Ưu tiên override hook của Metal thay vì tự viết lại.
+- Reference: gán field serialized bằng AutoReference (`using Teo.AutoReference;`), không kéo thả trong Inspector và không `GetComponent`/`Find` lúc runtime. Dùng được cho `T`, `T[]`, `List<T>`; field đơn lấy kết quả khớp đầu tiên.
+  - Trong hierarchy: `[Get]`, `[GetInChildren]`, `[GetInParent]`, `[GetInSiblings]`, `[FindInScene]`; bộ lọc `[Name("X")]`, `[IgnoreSelf]`, `[Tag("X")]`, `[Layer("X")]`, `[FilterBy(nameof(M))]`. vd: `[SerializeField, GetInChildren, Name("Progress")] private Image _progress;`
+  - Asset (ScriptableObject, prefab, sprite, audio...): `[FindInAssets, Path("...")]`. `Path` = đường dẫn asset đầy đủ CÓ đuôi file, khớp chính xác và phân biệt hoa thường (không nhận thư mục hay đường dẫn một phần). vd: `[SerializeField, FindInAssets, Path("Assets/_Project/ScriptableObjects/SoundSo.asset")] private SoundSo _soundSo;`
+  - Field trỏ tới prefab có thể khai báo kiểu component gốc của prefab (vd `NoInternetUI`) hoặc `GameObject`.
+  - Field asset đơn luôn kèm `Path`. `FindInAssets("Folder")` chỉ giới hạn được asset thường; với component trên prefab, thư mục bị bỏ qua và nó tìm trên mọi prefab.
+  - Sync mặc định: field đơn giữ giá trị nếu còn qua bộ lọc, không thì tìm lại; mảng/list luôn tìm lại. Vì vậy di chuyển/đổi tên asset sẽ làm field có `Path` bị rỗng: cập nhật path cùng lúc với asset.
+  - Tự sync khi Reset, save scene, recompile; KHÔNG sync khi save prefab → chuột phải component > Sync Auto-References, hoặc Tools > Auto-Reference > Sync all Prefabs. Chỉ chạy trong editor, không sync lúc runtime.
+  - Xử lý thêm sau sync: override `LoadComponents()`.
+
+## 5. Service & manager
+- `Metal.ServiceLocator` có `ServiceLocator.Game` và `ServiceLocator.Sdk`. Service là MonoBehaviour implement `IService` (+ tùy chọn `IInitializable`, `IAsyncInitializable`, `ITickable`, `IDisposable`), là con của một `BaseBootstrap`, được gom tự động và đăng ký theo kiểu cụ thể.
+- `SdkBootstrap` → container Sdk, chỉ một instance. `GameBootstrap` đầu tiên → container Game, DontDestroyOnLoad. `GameBootstrap` của GameScene khởi tạo service của nó, rồi gộp các con vào bootstrap tồn tại suốt game (sau GameObject ngăn cách "---------") và tự hủy, nên service của nó cũng tồn tại tiếp.
+- Đặt service mới: wrapper SDK → SdkBootstrap; service lõi cần trong lúc loading (save, mạng, âm thanh, setting) → GameBootstrap ở BootstrapScene; gameplay/meta/UI → GameBootstrap ở GameScene. Service ở BootstrapScene không được dùng service của GameScene trong Initialize.
+- Chỉ truy cập qua facade `GameServices.Game/Save/Data/UI/Sound/Vibrate/Currency/Booster/Reward/Shop/Lives/Event/Internet/NetworkTime` và `SdkServices.Ads/IAP/GameAnalytics/FirebaseAnalytics/RemoteConfig`. Không singleton, `Find*` hay biến static có thể thay đổi.
+- Thêm manager: (1) script trong thư mục Managers tương ứng, kế thừa base Metal hoặc `BaseMonoBehaviour` + `IService`; (2) GameObject con đặt tên giống class dưới đúng bootstrap; (3) property facade `public static XxxManager Xxx => ServiceLocator.Game.Get<XxxManager>();`.
+- Ưu tiên `ITickable` thay vì nhiều `Update()`.
+- `Enums/ItemType.cs` chia nhóm bằng `//---Group---` (Currency, Lives, Booster): thêm vào đúng nhóm. Âm thanh: `Enums/SoundId.cs`.
+- Màn hình: `GameServices.UI.Show<TUI>(onPreShow)` / `ShowImmediately<TUI>()`; prefab được spawn dưới `Canvas/UICanvas`. Không đặt màn hình sẵn trong scene.
+
+## 6. Lưu dữ liệu
+- Class gốc `[Serializable] public partial class DataSave : BaseDataSave` (`SaveManager/Data/DataSave.cs`) chỉ chứa giá trị toàn cục (coin, level, levelAttempt) và mỗi feature một field trỏ tới class data riêng.
+- Mỗi feature có một class data riêng, cùng pattern với `LivesData`/`SettingData` (Metal.BaseGame): mỗi class một file trong `Assets/_Project/Scripts/Managers/Game/SaveManager/Data/`, ví dụ DailyLogin → `DailyLoginData.cs`:
+  `[Serializable] public partial class DailyLoginData { [SerializeField] private SaveValue<int> _streak = new(0); [SerializeField] private SaveValue<long> _lastClaimTime = new(); }`
+- Đăng ký trong `DataSave`: `[SerializeField] private SaveValue<DailyLoginData> _dailyLoginData = new(new DailyLoginData());`.
+- Field là `[SerializeField] private SaveValue<T>` / `SaveList<T>` có giá trị mặc định trong `new(...)`; class phải `partial`. Source generator sinh `_foo` → `public T Foo` + `FooSaveValue` (SaveList → `Foo`): không tự viết các property này. Class data chỉ chứa state; logic nằm trong manager của feature.
+- Truy cập qua `GameServices.Data.<Feature>Data.<Prop>` (vd `GameServices.Data.DailyLoginData.Streak++`). Gán giá trị sẽ đánh dấu dirty và SaveManager tự save (theo interval/pause/quit), load lúc Initialize; không save thủ công, không dùng PlayerPrefs.
+- Không đổi tên/xóa field hoặc class đã lưu (tên là key JSON) mà không có migration (`SaveManager.VERSION` + `Migrate`).
+
+## 7. Quy tắc SDK
+- Code game chỉ dùng SDK qua `SdkServices`, không gọi API MaxSdk/GoogleMobileAds/Firebase/Adjust.
+- Code của module tùy chọn bọc trong `HAS_METAL_ADS`, `HAS_METAL_IAP`, `HAS_METAL_FIREBASE`, `HAS_METAL_GAME_ANALYTICS`, `HAS_METAL_BASE_GAME`; phải compile được khi gỡ bất kỳ module nào.
+- Quy tắc quảng cáo trong `AdsCondition`/`AdPlacement`; cấu hình lấy từ Remote Config (`RemoteConfigData`, `AdConfig`) với giá trị mặc định an toàn.
+- Analytics kèm `LevelId = GameServices.Data.Level + 1`, `LevelAttempt`, `LevelProgress = GameServices.Game.GetLevelProgress()` khi có.
+- Không hardcode/log key, token, ad unit id hay biên lai mua hàng.
+- Quảng cáo có thưởng: chỉ trao thưởng trong callback thành công; xử lý chưa sẵn sàng và không có mạng (`GameServices.Internet`).
+
+## 8. Hiệu năng
+- Không cấp phát mỗi frame (LINQ, nối/format chuỗi, boxing, lambda, collection mới) trong Update/ITickable.
+- Không `GetComponent`/`Find*`/`Camera.main` trong code chạy thường xuyên. Pool object spawn thường xuyên bằng `BaseSpawner`.
+- Ưu tiên event thay vì polling; hủy đăng ký trong OnDisable/OnDestroy. Dừng coroutine khi disable.
+- UI: tách Canvas tĩnh/động, tắt Raycast Target ở graphic không tương tác, không Layout Group trên nội dung thay đổi liên tục, chỉ dùng TMP.
+- Sprite atlas, texture kích thước phù hợp mobile, nén ASTC.
+- Không `async void` trừ điểm vào của Unity; bắt và log exception.
+
+## 9. DOTween
+- `using DG.Tweening;` cho animation UI/hình ảnh thay vì coroutine/lerp trong Update; Animator chỉ cho animation nhân vật phức tạp.
+- Bản free: không có DOTweenAnimation/Path, không có shortcut TMP → dùng `DOTween.To` hoặc `DOVirtual.Float/Int`. Module: UI, Sprite, Audio, Physics, Physics2D.
+- Vòng đời: `.SetLink(gameObject)` cho tween tác động lên object trong scene; giữ field `Tween`/`Sequence` cho animation chạy lại được, `Kill()` trước khi chạy lại và trong OnDisable (hoặc `DOKill()` trên target).
+- UI chạy khi game pause: `.SetUpdate(true)`. Animation lặp lại: tạo một lần với `.SetAutoKill(false).Pause()`, rồi `.Restart()`.
+- Ghi rõ ease; dùng `.OnComplete(...)` cho logic chạy sau. Mặc định trong `Resources/DOTweenSettings.asset` (safe mode bật, autoKill bật, recyclable tắt): không sửa trừ khi được yêu cầu.
+- Nếu thêm asmdef cho `_Project`, tạo asmdef DOTween qua Tools > Demigiant > DOTween Utility Panel.
+- `BaseUI` đã tự animate show/hide (scale `_Container`, unscaled time). Không tween `_Container`; animate phần tử bên trong hoặc override `IsUseAnim()` → false để làm transition riêng.
+
+## 10. Quy tắc làm việc
+- Kiểm tra base Metal và manager có sẵn trước khi thêm class; mở rộng, không viết trùng.
+- Thay đổi tối thiểu, nhất quán với code xung quanh; không format lại code không liên quan.
+- Sau khi sửa script, xác nhận console compile sạch.
+- Prefab/UI mới dùng lại sprite trong `_Project/Images` và font TMP trong `_Project/Fonts`.
+- Không đổi Project Settings, define symbol, package hay build settings trừ khi được yêu cầu.
+- Hỏi trước khi xóa asset hoặc thay đổi lớn về cấu trúc.

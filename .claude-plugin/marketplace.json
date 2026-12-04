@@ -1,0 +1,16 @@
+{
+  "name": "tapbi-unity-tools",
+  "owner": {
+    "name": "datdb"
+  },
+  "metadata": {
+    "description": "Tapbi Unity tools for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "tapbi-unity",
+      "source": "./",
+      "description": "Tapbi Unity tools. Skill check-unity-mcp: quick check of the unity-mcp connection to the open Unity project. Skill setup-unity-instructions: copy instruction files into a Unity project. Skill setup-scene: create and set up BootstrapScene + GameScene (Metal/Bootstrap). Skill create-ui: build a uGUI prefab from Figma, PSD or PNG."
+    }
+  ]
+}

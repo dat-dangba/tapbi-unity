@@ -1,6 +1,6 @@
 ---
 name: setup-scene
-description: Creates BootstrapScene and GameScene in Assets/_Project/Scenes (only if missing), puts them at Build Settings index 0 and 1, adds a Main Camera matching the project (2D/3D, URP) where a scene has no camera, adds Canvas + EventSystem like the Workflow scenes where missing, runs the Metal/Bootstrap setup menus in each scene and saves. Idempotent, one Unity MCP call. Use when the user runs /setup-scene or asks to set up the Bootstrap/Game scenes.
+description: Creates BootstrapScene and GameScene in Assets/_Project/Scenes (only if missing), puts them at Build Settings index 0 and 1, adds a Main Camera matching the project (2D/3D, URP) where a scene has no camera, adds Canvas + EventSystem like the Workflow scenes where missing, runs the Metal/Bootstrap setup menus in each scene and saves, then enables Play From Bootstrap Scene on BootstrapScene. Idempotent, one Unity MCP call. Use when the user runs /setup-scene or asks to set up the Bootstrap/Game scenes.
 allowed-tools: mcp__unity-mcp__Unity_RunCommand, ToolSearch
 ---
 
@@ -21,6 +21,7 @@ What the script does (all steps skip what is already done, so re-running never d
 3c. Each scene: adds `EventSystem` only if the scene has none, with `InputSystemUIInputModule` + default actions (new Input System), else `StandaloneInputModule`.
 4. BootstrapScene: `Metal/Bootstrap/Setup Sdk Bootstrap In BootstrapScene` (skipped if root `SdkBootstrap` exists) and `Metal/Bootstrap/Setup Game Bootstrap In BootstrapScene` (skipped if root `GameBootstrap` exists), then save.
 5. GameScene: `Metal/Bootstrap/Setup Game Bootstrap In GameScene` (skipped if root `GameBootstrap` exists), then save.
+5a. Play From Bootstrap Scene: same result as `Metal/Bootstrap/Play From Bootstrap Scene/Enable` with `BootstrapScene.unity` picked. The menu is not called (its file dialog would hang MCP): the script sets the same EditorPrefs as `PlayModeSceneLoader` (`Metal_ForcePlayModeScene` = true, `Metal_PlayModeScenePath` = BootstrapScene path) and `EditorSceneManager.playModeStartScene`. Skipped when already set.
 6. Checks each created service object has its component (the Metal menu silently adds nothing when a type is missing) and reopens the scene that was open before.
 
 ## Steps
@@ -29,7 +30,7 @@ What the script does (all steps skip what is already done, so re-running never d
 2. Call `Unity_RunCommand` once with `title: "Setup BootstrapScene + GameScene"` and `code` = the C# block below, copied exactly.
 3. Retry at most once, and only for `COMPILATION_IN_PROGRESS` (Unity was compiling). Any other error → report it, do not retry.
    - The script logs `WARN` lines with `result.Log` and mutes Unity warnings while the Metal menus run, so a normal run returns success. If the tool still answers `UNEXPECTED_ERROR: Command was executed partially` and the output has no `[Error]` line (only `[Log]` / `[Warning]`), the run succeeded: report it as done, not as an error, and do not retry.
-4. Reply in Vietnamese, short: one line per log line `scene:` / `build:` / `camera:` / `canvas:` / `eventsystem:` / `menu:` (created / exists / skipped / updated), plus every `WARN` and `FAIL`.
+4. Reply in Vietnamese, short: one line per log line `scene:` / `build:` / `camera:` / `canvas:` / `eventsystem:` / `menu:` / `playmode:` (created / exists / skipped / updated), plus every `WARN` and `FAIL`.
 
 ## Errors → what to tell the user
 
@@ -38,6 +39,7 @@ What the script does (all steps skip what is already done, so re-running never d
 | `FAIL: play mode` | Thoát Play Mode rồi chạy lại `/setup-scene`. |
 | `FAIL: unsaved scene ...` | Save (Cmd+S) hoặc bỏ thay đổi scene đó rồi chạy lại. |
 | `FAIL: menu not found ...` | Package `com.ddb.metal.basegame` chưa cài hoặc đang compile lỗi. Các bước scene/build vẫn đã xong; cài package rồi chạy lại. |
+| `FAIL: playmode cannot load ...` | Không load được `BootstrapScene.unity` (file bị xoá/di chuyển trong lúc chạy). Chạy lại `/setup-scene`; hoặc bật tay qua menu `Metal/Bootstrap/Play From Bootstrap Scene/Enable`. |
 | `WARN: missing component ...` | Type service chưa có trong project (SDK/package thiếu). Object đã tạo nhưng không có script; thêm package rồi xoá root đó và chạy lại. |
 | `WARN: script LoadingUI not found` | Project chưa có script `LoadingUI` (copy từ sample Bootstrap của package Metal). Canvas vẫn tạo đủ; thêm script rồi gắn vào object `LoadingUI`. |
 | Tool not found / permission denied | Cho phép tool `mcp__unity-mcp__Unity_RunCommand` (ví dụ thêm vào `permissions.allow` trong settings), kiểm tra kết nối bằng `/check-unity-mcp`. |
@@ -94,10 +96,30 @@ internal class CommandScript : IRunCommand
 
         SetupScene(result, Boot, true, new[] { "SdkBootstrap", "Setup Sdk Bootstrap In BootstrapScene", "GameBootstrap", "Setup Game Bootstrap In BootstrapScene" });
         SetupScene(result, Game, false, new[] { "GameBootstrap", "Setup Game Bootstrap In GameScene" });
+        EnsurePlayFromBoot(result);
 
         if (!string.IsNullOrEmpty(prev) && prev != SceneManager.GetActiveScene().path && File.Exists(prev))
             EditorSceneManager.OpenScene(prev, OpenSceneMode.Single);
         result.Log("DONE, active scene: " + SceneManager.GetActiveScene().path);
+    }
+
+    // Same as menu Metal/Bootstrap/Play From Bootstrap Scene/Enable with BootstrapScene picked, without its file dialog that would hang MCP.
+    // Keys must match Metal.BaseGame.Editor.PlayModeSceneLoader (PREF_KEY, SCENE_PATH_KEY).
+    static void EnsurePlayFromBoot(ExecutionResult result)
+    {
+        const string PrefKey = "Metal_ForcePlayModeScene";
+        const string PathKey = "Metal_PlayModeScenePath";
+        var asset = AssetDatabase.LoadAssetAtPath<SceneAsset>(Boot);
+        if (asset == null) { result.LogError("FAIL: playmode cannot load " + Boot); return; }
+        if (EditorPrefs.GetBool(PrefKey, false) && EditorPrefs.GetString(PathKey, "") == Boot && EditorSceneManager.playModeStartScene == asset)
+        {
+            result.Log("playmode: ok (Play From Bootstrap Scene = " + Boot + ")");
+            return;
+        }
+        EditorPrefs.SetBool(PrefKey, true);
+        EditorPrefs.SetString(PathKey, Boot);
+        EditorSceneManager.playModeStartScene = asset;
+        result.Log("playmode: enabled Play From Bootstrap Scene = " + Boot);
     }
 
     // Same default objects as menu Assets/Create/Scene/Scene, without the Project window rename step that would hang MCP.

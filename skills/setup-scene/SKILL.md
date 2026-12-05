@@ -28,6 +28,7 @@ What the script does (all steps skip what is already done, so re-running never d
 1. If the tool is deferred, load only it: ToolSearch `select:mcp__unity-mcp__Unity_RunCommand` (or the tool whose name ends in `Unity_RunCommand`).
 2. Call `Unity_RunCommand` once with `title: "Setup BootstrapScene + GameScene"` and `code` = the C# block below, copied exactly.
 3. Retry at most once, and only for `COMPILATION_IN_PROGRESS` (Unity was compiling). Any other error → report it, do not retry.
+   - The script logs `WARN` lines with `result.Log` and mutes Unity warnings while the Metal menus run, so a normal run returns success. If the tool still answers `UNEXPECTED_ERROR: Command was executed partially` and the output has no `[Error]` line (only `[Log]` / `[Warning]`), the run succeeded: report it as done, not as an error, and do not retry.
 4. Reply in Vietnamese, short: one line per log line `scene:` / `build:` / `camera:` / `canvas:` / `eventsystem:` / `menu:` (created / exists / skipped / updated), plus every `WARN` and `FAIL`.
 
 ## Errors → what to tell the user
@@ -120,14 +121,20 @@ internal class CommandScript : IRunCommand
         {
             string root = pairs[i], menu = Menu + pairs[i + 1];
             if (FindRoot(scene, root) != null) { result.Log("menu: skipped (" + root + " exists) " + menu); continue; }
-            if (!EditorApplication.ExecuteMenuItem(menu)) { result.LogError("FAIL: menu not found " + menu); continue; }
+            // Mute Debug.LogWarning from the Metal menu (e.g. "[SaveGame] Clear Data"): Unity_RunCommand turns any warning into an error result.
+            var filter = Debug.unityLogger.filterLogType;
+            Debug.unityLogger.filterLogType = LogType.Error;
+            bool ran;
+            try { ran = EditorApplication.ExecuteMenuItem(menu); }
+            finally { Debug.unityLogger.filterLogType = filter; }
+            if (!ran) { result.LogError("FAIL: menu not found " + menu); continue; }
             var go = FindRoot(scene, root);
             if (go == null) { result.LogError("FAIL: " + menu + " did not create " + root); continue; }
             changed = true;
             var missing = go.GetComponentsInChildren<Transform>(true)
                 .Where(t => t.GetComponents<Component>().Length < 2).Select(t => t.name).ToList();
             result.Log("menu: ran " + menu + " (" + (go.transform.childCount) + " services)");
-            if (missing.Count > 0) result.LogWarning("WARN: missing component on " + string.Join(", ", missing));
+            if (missing.Count > 0) result.Log("WARN: missing component on " + string.Join(", ", missing));
         }
         if (changed) { EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); result.Log("scene: saved " + path); }
     }
@@ -202,7 +209,7 @@ internal class CommandScript : IRunCommand
             fill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
             fill.fillAmount = 0f;
             var loadingType = FindType("LoadingUI");
-            if (loadingType == null) result.LogWarning("WARN: script LoadingUI not found, LoadingUI object has no script");
+            if (loadingType == null) result.Log("WARN: script LoadingUI not found, LoadingUI object has no script");
             else
             {
                 var comp = loading.gameObject.AddComponent(loadingType);
@@ -217,7 +224,7 @@ internal class CommandScript : IRunCommand
             MakeRect("Toast", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         }
         result.Log("canvas: created Canvas in " + scene.name + (is2D ? " (Screen Space - Camera, camera " + (canvas.worldCamera != null ? canvas.worldCamera.name : "NONE") + ")" : " (Screen Space - Overlay)"));
-        if (is2D && canvas.worldCamera == null) result.LogWarning("WARN: no camera for Canvas in " + scene.name);
+        if (is2D && canvas.worldCamera == null) result.Log("WARN: no camera for Canvas in " + scene.name);
         return true;
     }
 

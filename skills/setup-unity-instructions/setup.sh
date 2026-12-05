@@ -6,15 +6,20 @@
 #   setup.sh <project_dir> --apply --overwrite "<rel1>,<rel2>|all"
 #                                                # also overwrite these DIFF files (prefix match,
 #                                                # e.g. "Assets/ScriptTemplates" = whole folder)
+#   add --relink to replace a Custom Instructions link that points to another file
 # Status per file: NEW (missing), SAME (identical, skipped), DIFF (exists, different).
+# After the files, links Assets/AssistantCustomInstructions.txt as the Unity AI Assistant
+# Custom Instructions file: ProjectSettings/Packages/com.unity.ai.assistant/Settings.json,
+# field CustomInstructionsGUID (= GUID of the .txt; its .meta is created if missing).
 # .meta files are never copied: Unity generates them.
 set -u
 dir="${1:-}"; shift || true
-apply=0; overwrite=""
+apply=0; overwrite=""; relink=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --apply) apply=1 ;;
     --overwrite) overwrite="${2:-}"; shift ;;
+    --relink) relink=1 ;;
   esac
   shift
 done
@@ -82,3 +87,44 @@ echo "SUMMARY new=$new same=$same diff=$diff written=$wrote mode=$([ $apply -eq 
 if [ $apply -eq 1 ] && [ -f "$dir/Assets/AssistantCustomInstructions.txt" ]; then
   echo "EN_CHARS=$(wc -m < "$dir/Assets/AssistantCustomInstructions.txt" | tr -d ' ') (limit 16384)"
 fi
+
+# ---- Unity AI Assistant: Project Settings > AI > Assistant > Custom Instructions ----
+# The package stores the file by GUID in ProjectSettings/Packages/com.unity.ai.assistant/Settings.json
+# (AssistantProjectPreferences, JsonUtility). An open Editor caches that file in memory until the
+# next domain reload, so UNITY_OPEN=1 + ASSISTANT_LINK=SET means: reload scripts (see SKILL.md).
+ci="Assets/AssistantCustomInstructions.txt"
+sj="$dir/ProjectSettings/Packages/com.unity.ai.assistant/Settings.json"
+open=0
+ps -axo args= 2>/dev/null | grep -iE -- "-(projectpath|createproject) $dir( |\$)" | grep -qiv -- "-batchmode" && open=1
+echo "UNITY_OPEN=$open"
+grep -q '"com.unity.ai.assistant"' "$dir/Packages/manifest.json" 2>/dev/null && pkg=installed || pkg=missing
+
+link() {
+  if [ ! -f "$dir/$ci" ] && [ $apply -eq 0 ] && [ -f "$tpl/$ci" ]; then echo "ASSISTANT_LINK=WILL_SET (new file) pkg=$pkg"; return; fi
+  if [ ! -f "$dir/$ci" ]; then echo "ASSISTANT_LINK=SKIP (no $ci) pkg=$pkg"; return; fi
+  local guid cur other note=""
+  guid="$(sed -n 's/^guid: *//p' "$dir/$ci.meta" 2>/dev/null | head -1 | tr -d '\r ')"
+  cur="$(perl -ne 'print $1 if /"CustomInstructionsGUID"\s*:\s*"([^"]*)"/' "$sj" 2>/dev/null)"
+  if [ -n "$guid" ] && [ "$cur" = "$guid" ]; then echo "ASSISTANT_LINK=ALREADY pkg=$pkg"; return; fi
+  if [ -n "$cur" ]; then # linked to some other asset that still exists? then only with --relink
+    other="$(cd "$dir" && grep -rl --include='*.meta' "^guid: $cur" Assets 2>/dev/null | head -1)"
+    other="${other%.meta}"
+    if [ -n "$other" ] && [ $relink -eq 0 ]; then echo "ASSISTANT_LINK=OTHER current=$other pkg=$pkg"; return; fi
+  fi
+  if [ $apply -eq 0 ]; then echo "ASSISTANT_LINK=WILL_SET pkg=$pkg"; return; fi
+  if [ -z "$guid" ]; then # no .meta yet: create it so Unity imports the file with this GUID
+    guid="$(uuidgen | tr -d '-' | tr 'A-F' 'a-f')"
+    printf 'fileFormatVersion: 2\nguid: %s\nTextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n' "$guid" > "$dir/$ci.meta"
+    note=" meta=CREATED"
+  fi
+  mkdir -p "$(dirname "$sj")"
+  if [ -f "$sj" ] && grep -q '"CustomInstructionsGUID"' "$sj"; then
+    G="$guid" perl -pi -e 's/("CustomInstructionsGUID"\s*:\s*")[^"]*"/$1$ENV{G}"/' "$sj"
+  elif [ -f "$sj" ] && grep -q '"' "$sj"; then
+    G="$guid" perl -0pi -e 's/\{/{\n    "CustomInstructionsGUID": "$ENV{G}",/' "$sj"
+  else
+    printf '{\n    "CustomInstructionsGUID": "%s"\n}' "$guid" > "$sj"
+  fi
+  echo "ASSISTANT_LINK=SET was=${other:-${cur:-none}}$note pkg=$pkg"
+}
+link

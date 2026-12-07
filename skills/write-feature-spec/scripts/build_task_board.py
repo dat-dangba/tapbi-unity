@@ -52,6 +52,23 @@ def parse_task(path):
     return title, status, " ".join(goal)
 
 
+def rebuild_blocked_table(text, spec):
+    """Regenerate the index's "Blocked bởi phụ thuộc ngoài" section from the task statuses."""
+    heading = "## Blocked bởi phụ thuộc ngoài"
+    start = text.find(heading)
+    if start < 0:
+        return text
+    end = text.find("\n## ", start + len(heading))
+    rows = []
+    for t in spec["tasks"]:
+        if t["norm"] == "Blocked":
+            reason = t["status"].split(":", 1)[1].strip() if ":" in t["status"] else "–"
+            rows.append(f"| [{t['id']}]({t['file']}) | {cell(reason)} |")
+    body = ["| Task | Chờ gì (spec mục 9) |", "|---|---|"] + rows if rows else ["Không có."]
+    section = heading + "\n\n" + "\n".join(body) + "\n"
+    return text[:start] + section + (text[end:] if end >= 0 else "")
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else "Docs/Tasks"
     if not os.path.isdir(root):
@@ -104,7 +121,11 @@ def main():
                        f"{cell(t['status'])} |")
     out.append("")
     board = os.path.join(root, "README.md")
-    open(board, "w", encoding="utf-8").write("\n".join(out))
+    new_board = "\n".join(out)
+    old_board = open(board, encoding="utf-8").read() if os.path.exists(board) else ""
+    date_line = re.compile(r"^> Cập nhật: .*$", re.M)
+    if date_line.sub("", old_board) != date_line.sub("", new_board):
+        open(board, "w", encoding="utf-8").write(new_board)
 
     # Re-sync each spec's own index
     for s in specs:
@@ -124,7 +145,9 @@ def main():
                 c = s["counts"]
                 lines[i] = (f"> Tổng: {len(s['tasks'])} task · {c['Done']} Done · {c['In Progress']} In Progress · "
                             f"{c['Blocked']} Blocked")
-        open(s["index"], "w", encoding="utf-8").write("\n".join(lines))
+        text = "\n".join(lines)
+        text = rebuild_blocked_table(text, s)
+        open(s["index"], "w", encoding="utf-8").write(text)
 
     total = sum(len(s["tasks"]) for s in specs)
     print(f"OK {board}: {len(specs)} spec, {total} task")

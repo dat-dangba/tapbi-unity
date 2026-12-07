@@ -91,8 +91,9 @@ it in the root save, which fields reset when, which fields must never be renamed
 <One paragraph on the UI base class, prefab/script locations, how screens are opened, assets reused.>
 
 ### 6.x. `<UIName>`
+Nguồn UI: <`Docs/PSD/<UIName>.psd` | `Docs/PSD/<File>.psd` (`--name <UIName>`) | chưa có>
 <Per screen: which mockup, elements, display states, buttons (closable or not), data it listens to,
-animation. Entry points on other screens: table Trạng thái | Hiển thị | Click.>
+animation. Entry points on other screens (buttons, no PSD line): table Trạng thái | Hiển thị | Click.>
 
 ---
 

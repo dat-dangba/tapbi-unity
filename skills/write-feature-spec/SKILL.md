@@ -21,6 +21,7 @@ Project docs layout (from the project root):
 | Folder | Holds |
 |---|---|
 | `Docs/GDD/` | GDD HTML exports + their `resources/` images (input) |
+| `Docs/PSD/` | UI designs as `.psd`, one per screen, named like the screen class (`<UIName>.psd`): the source `/create-ui` builds prefabs from (input) |
 | `Docs/Specs/` | specs `SPEC-<NNN>_<FeatureName>.md` (output) |
 | `Docs/Tasks/` | `README.md` task board of all specs + one folder per spec `SPEC-<NNN>_<FeatureName>/` with its tasks (output) |
 
@@ -101,6 +102,10 @@ The spec must map onto real code, not an imagined architecture. Look at:
   rather than designing a new one.
 - Whatever the spec needs that the code does not have yet (events, enums, screens, APIs) goes into the
   Dependencies section, with its current state (which file, what it does today).
+- `Docs/PSD/`: for every screen the spec will define, look for its design. A file named `<UIName>.psd` is
+  that screen's source; a file with another name that clearly is that screen (same feature and screen in
+  its name) counts too, noted with the `--name <UIName>` it will need. No file → "chưa có". GDD mockups are
+  not a UI source: they are often several screens in one image or another game's screenshot.
 
 Every file name, folder and convention in the spec follows the project guidelines (CLAUDE.md and the
 instruction files it points to). Re-read those before writing skeleton code: developers will copy it as is.
@@ -163,4 +168,5 @@ command.
 
 Short, in Vietnamese: links to the spec, the task index and the board, 3-5 key points (architecture chosen, result of the
 number check), the number of tasks and how many are Blocked, and the 3-4 most important open questions (the
-full list is in the spec). Do not paste the content of the files.
+full list is in the spec). Do not paste the content of the files. Mention that `/implement-task SPEC-<NNN>` (or one
+task id) implements the tasks.

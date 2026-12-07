@@ -35,6 +35,9 @@ A task is one coherent change a developer can finish, compile and check on its o
    UI screens (one task per screen, prefab included) → entry points on other screens → analytics →
    cheats → QA pass on the acceptance criteria.
    Merge layers that are tiny for this feature; split a layer that is more than about a day.
+   A screen task builds the prefab from its PSD with `/create-ui` and carries the spec's `Nguồn UI` line
+   (see the task format); its done criteria include "prefab dựng từ PSD" so a screen built without one cannot
+   reach `Done`.
 2. **Integration hooks**: one task per external source (each event/system the feature listens to). A source
    listed under spec section 9 (Dependencies) that does not exist yet gets status `Blocked` and names what it
    waits for; the core logic must still be testable without it (through the public API + cheats).
@@ -89,6 +92,7 @@ Keep `## Mục tiêu` to 1-2 sentences: the board uses it as the task's descript
 > Spec: [SPEC-<NNN> – <Tên tính năng>](../../Specs/SPEC-<NNN>_<FeatureName>.md) · mục <x.y, ...>
 > Phụ thuộc: <task ids, or "Không">
 > Size: <S | M | L> · Trạng thái: <Todo | Blocked: <chờ gì>>
+> Nguồn UI: <only for a task that builds a screen: the spec's line for that screen, e.g. `Docs/PSD/<UIName>.psd` | chưa có>
 
 ## Mục tiêu
 
@@ -114,6 +118,7 @@ to look at. Leave it out if there is nothing to add.>
 
 - [ ] <checkable result, with numbers where the spec has them>
 - [ ] <acceptance criteria from spec mục 12 this task makes pass: "Spec #3">
+- [ ] <screen tasks only> Prefab dựng từ PSD bằng `/create-ui`.
 - [ ] Console compile sạch, không warning mới.
 
 ## Câu hỏi mở liên quan

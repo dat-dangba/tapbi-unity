@@ -169,4 +169,4 @@ command.
 Short, in Vietnamese: links to the spec, the task index and the board, 3-5 key points (architecture chosen, result of the
 number check), the number of tasks and how many are Blocked, and the 3-4 most important open questions (the
 full list is in the spec). Do not paste the content of the files. Mention that `/implement-task SPEC-<NNN>` (or one
-task id) implements the tasks.
+task id) implements the tasks, and that `/update-spec SPEC-<NNN> Q1: …` applies the designer's answers later.

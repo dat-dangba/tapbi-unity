@@ -125,8 +125,8 @@ a user is mid-way, a feature it depends on is not running, values past their lim
 
 ## 11. Câu hỏi mở cho GD
 
-<Table # | Câu hỏi | Đề xuất tạm. Every contradiction or ambiguity in the GDD is here, and each place in
-the body that relies on an assumption is marked ⚠️ with its (Qn).>
+<Table # | Câu hỏi | Đề xuất tạm | Trả lời (`–` while open; `/update-spec` fills it). Every contradiction or
+ambiguity in the GDD is here, and each place in the body that relies on an assumption is marked ⚠️ with its (Qn).>
 
 ---
 
@@ -137,4 +137,15 @@ Add a performance item if any code runs every frame.>
 
 ### Cheat (editor / dev build)
 <Tools QA needs to test quickly: add progress/resources, skip time, force a state, reset.>
+
+---
+
+## 13. Lịch sử thay đổi
+
+| Ngày | Thay đổi | Nguồn | Task |
+|---|---|---|---|
+| <YYYY-MM-DD> | Tạo spec | `Docs/GDD/<File>.html` | T01–T<NN> |
 ```
+
+Later changes (answers from the designer, rule changes, a new GDD export) are applied with `/update-spec`, which
+adds a row here.

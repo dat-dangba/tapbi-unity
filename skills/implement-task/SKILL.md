@@ -49,7 +49,8 @@ python3 -I "$S/../write-feature-spec/scripts/build_task_board.py" Docs/Tasks
   loads for every line of code. Where the spec marks an assumption ⚠️ (Qn), implement its "Đề xuất tạm" and
   name the Qn in the report.
 - **Never edit the spec**, and never change another task's file except to add a new task (below). If the spec
-  is wrong or contradicts the code, stop and report it: the spec's owner decides.
+  is wrong or contradicts the code, stop and report it: the spec's owner decides, and `/update-spec` applies the
+  decision.
 - **Out-of-scope work** found while building (a bug elsewhere, a missing piece no task covers): do not do it.
   Write it as a new task in the same folder with the next free id (format: `write-feature-spec`'s
   `reference/task-template.md`), add its row to the spec's index, and mention it in the report. A small edit

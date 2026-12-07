@@ -11,11 +11,13 @@ real content, in Vietnamese.
 ---
 
 ```markdown
-# <Tên tính năng> – Technical Spec
+# [SPEC-<NNN>] <Tên tính năng> – Technical Spec
 
-> Nguồn: `<gdd-folder>/<File>.html` (GDD + mockup `resources/<ảnh>`).
+> ID: `SPEC-<NNN>`
+> Nguồn: `Docs/GDD/<File>.html` (GDD + mockup `resources/<ảnh>`).
 > Liên quan: `<GDD khác>.html` (<what it was used to look up>), ...
 > Trạng thái: **Draft** – còn các câu hỏi mở ở mục 11, cần GD chốt trước khi code.
+> Tasks: [`Docs/Tasks/SPEC-<NNN>_<FeatureName>/`](../Tasks/SPEC-<NNN>_<FeatureName>/README.md)
 
 ---
 

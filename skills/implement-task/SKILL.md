@@ -146,7 +146,8 @@ rounds, or one coming from code outside the task: stop (step 6, then end the run
 Go through "Tiêu chí hoàn thành" one by one and tick (`- [x]`) only what you verified: by reading the code,
 by the compile check, or by running it through Unity MCP when that is cheap (a ContextMenu, a static call).
 Criteria that need Play mode on a device, or a person looking at the screen, stay unticked with
-"(cần kiểm tay: <how>)".
+"(cần kiểm tay: <how>)". Behaviour that only needs Play mode in the Editor is left to `/auto-test` (it ticks what
+passes): do not write test code here.
 
 ### 6. Record and set status
 
@@ -206,6 +207,7 @@ Short, in Vietnamese:
 - why the run stopped (finished, nothing left to take, or the problem met), and what the user should do;
 - open questions (Qn) the code relies on, new tasks added;
 - link to `Docs/Tasks/README.md` and the next task that can be taken;
+- when criteria are left "cần kiểm tay", suggest `/auto-test <ids>` to check those the Editor can run;
 - last, the commit reminder from step 8 as one question (proposed message in a code block).
 
 Do not paste code. Suggest reviewing the changes before committing when several tasks were done.

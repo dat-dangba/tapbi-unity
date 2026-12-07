@@ -11,6 +11,7 @@
 # After the files, links Assets/AssistantCustomInstructions.txt as the Unity AI Assistant
 # Custom Instructions file: ProjectSettings/Packages/com.unity.ai.assistant/Settings.json,
 # field CustomInstructionsGUID (= GUID of the .txt; its .meta is created if missing).
+# Also creates the Docs/ folders (GDD, PSD, Specs, Tasks) if missing.
 # .meta files are never copied: Unity generates them.
 set -u
 dir="${1:-}"; shift || true
@@ -84,6 +85,15 @@ while IFS= read -r rel; do
 done < "$tmp/list"
 
 echo "SUMMARY new=$new same=$same diff=$diff written=$wrote mode=$([ $apply -eq 1 ] && echo apply || echo dry-run)"
+
+# ---- Docs layout used by write-feature-spec / implement-task / create-ui ----
+# Folders only, never touches existing content. An empty new folder gets a .gitkeep so git keeps it.
+for d in Docs/GDD Docs/PSD Docs/Specs Docs/Tasks; do
+  if [ -d "$dir/$d" ]; then echo "DIR SAME $d"; continue; fi
+  act=""
+  if [ $apply -eq 1 ]; then mkdir -p "$dir/$d" && touch "$dir/$d/.gitkeep" && act=" -> CREATED"; fi
+  echo "DIR NEW $d$act"
+done
 if [ $apply -eq 1 ] && [ -f "$dir/Assets/AssistantCustomInstructions.txt" ]; then
   echo "EN_CHARS=$(wc -m < "$dir/Assets/AssistantCustomInstructions.txt" | tr -d ' ') (limit 16384)"
 fi

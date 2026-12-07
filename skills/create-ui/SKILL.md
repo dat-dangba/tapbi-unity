@@ -1,6 +1,6 @@
 ---
 name: create-ui
-description: Build a uGUI screen as a prefab in Assets/_Project/Prefabs/UI from a Figma frame link, a PSD file or a flat PNG mockup, reusing project sprites and TMP fonts, then attach its BaseUI screen script (an existing one, or a new one it creates). Use when the user runs /create-ui <figma link | path/to/file.psd | path/to/file.png>.
+description: 'Build a uGUI screen as a prefab in Assets/_Project/Prefabs/UI from a Figma frame link, a PSD file or a flat PNG mockup, reusing project sprites and TMP fonts, then attach its BaseUI screen script (an existing one, or a new one it creates). Use when the user runs /create-ui <figma link | path/to/file.psd | path/to/file.png>.'
 argument-hint: <figma-url | path/to/file.psd | path/to/file.png>
 allowed-tools: Read, mcp__unity-mcp__Unity_GetConsoleLogs, mcp__plugin_figma_figma__get_screenshot, mcp__plugin_figma_figma__get_design_context, mcp__plugin_figma_figma__download_assets
 ---

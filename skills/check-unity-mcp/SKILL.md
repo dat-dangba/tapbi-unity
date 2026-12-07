@@ -1,6 +1,6 @@
 ---
 name: check-unity-mcp
-description: Checks that the unity-mcp server reaches the open Unity Editor with one cheap read-only call (active scene name). Use when the user runs /check-unity-mcp or asks whether the Unity MCP connection works.
+description: 'Checks that the unity-mcp server reaches the open Unity Editor with one cheap read-only call (active scene name). Use when the user runs /check-unity-mcp or asks whether the Unity MCP connection works.'
 allowed-tools: mcp__unity-mcp__Unity_ManageScene, ToolSearch
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: setup-scene
-description: Creates BootstrapScene and GameScene in Assets/_Project/Scenes (only if missing), puts them at Build Settings index 0 and 1, adds a Main Camera matching the project (2D/3D, URP) where a scene has no camera, adds Canvas + EventSystem like the Workflow scenes where missing, runs the Metal/Bootstrap setup menus in each scene and saves, then enables Play From Bootstrap Scene on BootstrapScene. Idempotent, one Unity MCP call. Use when the user runs /setup-scene or asks to set up the Bootstrap/Game scenes.
+description: 'Creates BootstrapScene and GameScene in Assets/_Project/Scenes (only if missing), puts them at Build Settings index 0 and 1, adds a Main Camera matching the project (2D/3D, URP) where a scene has no camera, adds Canvas + EventSystem like the Workflow scenes where missing, runs the Metal/Bootstrap setup menus in each scene and saves, then enables Play From Bootstrap Scene on BootstrapScene. Idempotent, one Unity MCP call. Use when the user runs /setup-scene or asks to set up the Bootstrap/Game scenes.'
 allowed-tools: mcp__unity-mcp__Unity_RunCommand, ToolSearch
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: setup-unity-instructions
-description: Copies Tapbi project instruction files (CLAUDE.md, AssistantCustomInstructions EN/VI, .editorconfig, Assets/ScriptTemplates) into the current Unity project, with project name and Unity/URP versions filled in, and creates the Docs folders (Docs/GDD, Docs/PSD, Docs/Specs, Docs/Tasks) if missing. Then links Assets/AssistantCustomInstructions.txt as the Unity AI Assistant Custom Instructions file (Project Settings > AI > Assistant). Asks before overwriting existing files or an existing Custom Instructions link. Use when the user runs /setup-unity-instructions or asks to set up Claude/AI Assistant instructions for a Unity project.
+description: 'Copies Tapbi project instruction files (CLAUDE.md, AssistantCustomInstructions EN/VI, .editorconfig, Assets/ScriptTemplates) into the current Unity project, with project name and Unity/URP versions filled in, and creates the Docs folders (Docs/GDD, Docs/PSD, Docs/Specs, Docs/Tasks) if missing. Then links Assets/AssistantCustomInstructions.txt as the Unity AI Assistant Custom Instructions file (Project Settings > AI > Assistant). Asks before overwriting existing files or an existing Custom Instructions link. Use when the user runs /setup-unity-instructions or asks to set up Claude/AI Assistant instructions for a Unity project.'
 allowed-tools: Bash, AskUserQuestion, mcp__unity-mcp__Unity_RunCommand, ToolSearch
 ---
 

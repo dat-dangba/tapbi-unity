@@ -1,8 +1,8 @@
 {
-  "description": "Shrink Unity_RunCommand output (drop the echoed code, unescape the logs).",
+  "description": "Shrink Unity_RunCommand output (drop the echoed code, unescape the logs) and Unity_GetConsoleLogs output (one line per distinct message, no stack traces).",
   "hooks": {
     "PostToolUse": [
-      { "matcher": "mcp__unity-mcp__Unity_RunCommand", "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/compact-unity-output.sh\"", "timeout": 10 } ] }
+      { "matcher": "mcp__unity-mcp__Unity_RunCommand|mcp__unity-mcp__Unity_GetConsoleLogs", "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/compact-unity-output.sh\"", "timeout": 10 } ] }
     ]
   }
 }

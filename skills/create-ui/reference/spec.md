@@ -152,7 +152,7 @@ same kind where exactly one is visible.
 
 - `AssetDatabase.DeleteAsset` (files and folders) fails through Unity MCP ("User interactions are not supported").
 - After copying a new `UIBuilder.cs`, Unity recompiles and reloads. For about 20 s, MCP calls fail with "Unity not
-  detected". Wait, then check `Unity_GetConsoleLogs` for errors.
+  detected". Wait, then check `Unity_GetConsoleLogs` with `logTypes: "error"`, `maxEntries: 20`, `includeStackTrace: false`.
 - Build works in its own preview scene (`EditorSceneManager.NewPreviewScene`): a world-space canvas of `frame` size
   and an orthographic camera, closed after `PrefabUtility.SaveAsPrefabAsset`. No scene has to be open and the open
   scene's objects are never touched. Overwriting an existing prefab keeps its GUID but rebuilds the hierarchy:

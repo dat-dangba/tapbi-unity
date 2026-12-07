@@ -137,7 +137,8 @@ written): `<UIName>.psd`, or the file the line names.
 ### 4. Compile
 
 Make Unity import the changes (`Unity_RunCommand` with `AssetDatabase.Refresh();`). While it recompiles, MCP
-calls fail with "Unity not detected" for about 20 s: wait, then read errors with `Unity_GetConsoleLogs`.
+calls fail with "Unity not detected" for about 20 s: wait, then read errors with
+`Unity_GetConsoleLogs` with `logTypes: "error"`, `maxEntries: 20`, `includeStackTrace: false` (add `"warning"` to `logTypes` when checking for new warnings).
 Fix errors and warnings that come from this task's files, then check again. An error you cannot fix after two
 rounds, or one coming from code outside the task: stop (step 6, then end the run).
 

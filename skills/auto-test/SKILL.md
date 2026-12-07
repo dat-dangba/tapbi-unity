@@ -105,7 +105,7 @@ report.
 ### 4. Compile
 
 `Unity_RunCommand` with `AssetDatabase.Refresh();`. While Unity recompiles, MCP calls fail with "Unity not
-detected" for about 20 s: wait, then `Unity_GetConsoleLogs` (errors). Fix errors in scenario files (two rounds at
+detected" for about 20 s: wait, then `Unity_GetConsoleLogs` with `logTypes: "error"`, `maxEntries: 20`, `includeStackTrace: false`. Fix errors in scenario files (two rounds at
 most). An error from game code or the framework → stop (step 7) and report it.
 
 ### 5. Run
@@ -136,7 +136,8 @@ internal class CommandScript : IRunCommand
 
 Result lines: `BEGIN` / `END` per scenario; `PASS|FAIL <task> | <criterion> | <detail>`; `INFO` (a timeout
 includes the game state: active scene, bootstraps); `SHOT <task> | <png>`; `ERRLOG` (an error or exception the
-game logged during the scenario); last line `DONE … save=… switch=…`.
+game logged during the scenario: one line per distinct message, at most 10 per scenario, then an `INFO … game
+errors logged: <total> total, <distinct> distinct` line); last line `DONE … save=… switch=…`.
 
 ### 6. Judge
 

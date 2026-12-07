@@ -1,5 +1,5 @@
 #!/bin/bash
-# PostToolUse (mcp__unity-mcp__Unity_RunCommand): shrink the tool output, see compact_unity_output.py.
+# PostToolUse (mcp__unity-mcp__Unity_RunCommand, Unity_GetConsoleLogs): shrink the tool output, see compact_unity_output.py.
 # No Python 3 on this machine: stay silent, the original output is used.
 dir="$(cd "$(dirname "$0")" && pwd)"
 for py in python3 python; do

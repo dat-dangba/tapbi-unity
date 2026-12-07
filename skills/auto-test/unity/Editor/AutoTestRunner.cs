@@ -26,6 +26,7 @@ public static class AutoTestRunner
     private const string BACKUP_DIR = ROOT + "/SaveBackup";
     private const string BACKUP_MARK = BACKUP_DIR + "/.complete";
     private const string SAVE_FILE_PATTERN = "SaveGame.bin*";
+    private const int MAX_ERRLOG_LINES = 10;
 
     private const string KEY_ACTIVE = "AutoTest.Active";
     private const string KEY_MANUAL = "AutoTest.Manual";
@@ -38,6 +39,8 @@ public static class AutoTestRunner
     private const string KEY_FAIL = "AutoTest.Fail";
 
     private static readonly Stack<IEnumerator> Steps = new();
+    private static readonly HashSet<string> ErrLogSeen = new();
+    private static int ErrLogTotal;
     private static AutoTestScenario Current;
     private static AutoTestContext Context;
     private static double Deadline;
@@ -246,6 +249,8 @@ public static class AutoTestRunner
         Context = new AutoTestContext(scenario.TaskId);
         Deadline = EditorApplication.timeSinceStartup + scenario.TimeoutSeconds;
         Steps.Clear();
+        ErrLogSeen.Clear();
+        ErrLogTotal = 0;
         Steps.Push(Body(scenario, Context));
         SessionState.SetString(KEY_CURRENT, type.FullName);
         Application.logMessageReceived += OnLog;
@@ -303,6 +308,9 @@ public static class AutoTestRunner
     private static void End()
     {
         Application.logMessageReceived -= OnLog;
+        if (ErrLogTotal > 0)
+            Write($"INFO {Current.TaskId} | game errors logged: {ErrLogTotal} total, {ErrLogSeen.Count} distinct" +
+                  (ErrLogSeen.Count > MAX_ERRLOG_LINES ? $" (first {MAX_ERRLOG_LINES} written)" : ""));
         if (Context.PassCount + Context.FailCount == 0)
             Write($"INFO {Current.TaskId} | no Check in this scenario");
         Write($"END {Current.TaskId} pass={Context.PassCount} fail={Context.FailCount}");
@@ -344,9 +352,15 @@ public static class AutoTestRunner
         if (type == LogType.Log || type == LogType.Warning || condition.StartsWith("[AutoTest]"))
             return;
 
+        // One line per distinct error, at most MAX_ERRLOG_LINES per scenario: an error logged every frame must not
+        // flood the result file. End() writes the totals.
         var line = condition.Split('\n')[0];
         if (line.Length > 300)
             line = line.Substring(0, 300);
+        ErrLogTotal++;
+        if (!ErrLogSeen.Add($"{type}: {line}") || ErrLogSeen.Count > MAX_ERRLOG_LINES)
+            return;
+
         File.AppendAllText(RESULT_FILE, $"ERRLOG {Current?.TaskId ?? "-"} | {type}: {line}\n");
     }
 

@@ -73,6 +73,32 @@ class CompactTests(unittest.TestCase):
         print("\nBuild answer: %d -> %d chars" % (len(old), len(new)))
         self.assertLess(len(new), len(old) // 2)
 
+    def test_console_dedupe_errors_first(self):
+        logs = [{"message": "[RemoteConfig] key a\n", "stackTrace": "x" * 500, "type": "Info", "timestamp": ""}] * 120
+        logs += [{"message": "A.cs(20,32): error CS0104: ambiguous\n", "stackTrace": "A.cs", "type": "Error",
+                  "timestamp": ""}]
+        ans = json.dumps({"success": True, "message": "ok",
+                          "data": {"logs": logs, "totalCount": 121, "errorCount": 1, "warningCount": 0}})
+        out = c.compact(ans)
+        lines = out.split("\n")
+        self.assertEqual(lines[0], "LOGS total=121 errors=1 warnings=0 distinct=2 (stack traces dropped)")
+        self.assertEqual(lines[1], "Error | A.cs(20,32): error CS0104: ambiguous")
+        self.assertEqual(lines[2], "Info x120 | [RemoteConfig] key a")
+        self.assertNotIn("xxxx", out)
+
+    def test_console_cap_and_long_line(self):
+        logs = [{"message": "m%d %s" % (i, "y" * 400), "type": "Warning"} for i in range(50)]
+        out = c.compact(json.dumps({"success": True, "data": {"logs": logs, "totalCount": 50}}))
+        lines = out.split("\n")
+        self.assertEqual(len(lines), 1 + c.MAX_CONSOLE_LINES + 1)
+        self.assertTrue(lines[-1].startswith("... 10 more distinct messages"))
+        self.assertLessEqual(len(lines[1]), len("Warning | ") + c.MAX_LINE + 1)
+
+    def test_console_empty(self):
+        out = c.compact(json.dumps({"success": True, "data": {"logs": [], "totalCount": 0, "errorCount": 0,
+                                                              "warningCount": 0}}))
+        self.assertEqual(out, "LOGS total=0 errors=0 warnings=0 distinct=0 (stack traces dropped)")
+
     def test_hook_silent_on_other_output(self):
         p = subprocess.run(["bash", os.path.join(HERE, "compact-unity-output.sh")],
                            input=json.dumps({"tool_response": "plain"}), capture_output=True, text=True, check=True)

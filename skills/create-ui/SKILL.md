@@ -100,7 +100,7 @@ first run creates `~/.cache/datdb-uienv` (about a minute).
   with "Add python.exe to PATH" or `winget install Python.Python.3.12`; venv module missing; broken venv: delete
   the folder it names; not a Unity project: wrong folder).
 - `uibuilder` is `INSTALLED`: Unity recompiles; MCP calls fail with "Unity not detected" for about 20 s. Check
-  `Unity_GetConsoleLogs` (errors) until it answers, then go on. Tell the user the file was updated.
+  `Unity_GetConsoleLogs` with `logTypes: "error"`, `maxEntries: 20`, `includeStackTrace: false` until it answers, then go on. Tell the user the file was updated.
 
 ## Step 1: Font check (blocking, before anything else)
 
@@ -205,7 +205,7 @@ internal class CommandScript : IRunCommand
    }
    ```
    - `NOT COMPILED: …` (a new script): Unity recompiles and MCP fails with "Unity not detected" for about 20 s. Check
-     `Unity_GetConsoleLogs` (errors) until it answers; a compile error in the new script: fix it; then run the same
+     `Unity_GetConsoleLogs` with `logTypes: "error"`, `maxEntries: 20`, `includeStackTrace: false` until it answers; a compile error in the new script: fix it; then run the same
      command again.
    - `ERROR …` (the existing class is not a component, is abstract, or the prefab can't be saved): tell the user;
      the prefab is still built, only without the script. Don't change an existing script to make it fit.

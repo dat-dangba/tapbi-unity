@@ -1,5 +1,11 @@
-"""PostToolUse hook for mcp__unity-mcp__Unity_RunCommand: shrink its output before the model reads it.
+"""PostToolUse hook for mcp__unity-mcp__Unity_RunCommand and Unity_GetConsoleLogs: shrink the output before the
+model reads it.
 
+Unity_GetConsoleLogs: every entry comes with its stack trace and the same message is often logged hundreds of times
+(an unfiltered call easily returns ~90k characters). This keeps one line per distinct message (type, count, first
+line, cut at 300 chars), errors first, at most 40 lines, without stack traces.
+
+Unity_RunCommand:
 The unity-mcp answer echoes the whole command back (`localFixedCode`) and wraps the logs in a JSON string, so a
 JSON report logged by UIBuilder arrives escaped twice. This keeps only what the model needs:
   OK | COMPILATION_FAILED | EXECUTION_FAILED, then the compiler errors or the logs, unescaped; a JSON report in
@@ -36,8 +42,40 @@ def _compact_logs(logs):
     return body
 
 
+MAX_CONSOLE_LINES = 40
+MAX_LINE = 300
+TYPE_ORDER = {"Exception": 0, "Error": 1, "Assert": 2, "Warning": 3}
+
+
+def compact_console(data):
+    """Short form of a Unity_GetConsoleLogs answer: one line per distinct message, errors first."""
+    groups = {}
+    for entry in data["logs"]:
+        if not isinstance(entry, dict):
+            continue
+        kind = str(entry.get("type") or "Log")
+        first = str(entry.get("message") or "").strip().split("\n")[0].strip()
+        if len(first) > MAX_LINE:
+            first = first[:MAX_LINE] + "…"
+        key = (kind, first)
+        if key in groups:
+            groups[key][0] += 1
+        else:
+            groups[key] = [1, len(groups)]
+    rows = sorted(groups.items(), key=lambda kv: (TYPE_ORDER.get(kv[0][0], 9), kv[1][1]))
+    head = "LOGS total=%s errors=%s warnings=%s distinct=%d (stack traces dropped)" % (
+        data.get("totalCount", len(data["logs"])), data.get("errorCount", "?"), data.get("warningCount", "?"),
+        len(rows))
+    lines = [head]
+    for (kind, first), (count, _) in rows[:MAX_CONSOLE_LINES]:
+        lines.append("%s%s | %s" % (kind, " x%d" % count if count > 1 else "", first))
+    if len(rows) > MAX_CONSOLE_LINES:
+        lines.append("... %d more distinct messages (call again with logTypes: \"error\")" % (len(rows) - MAX_CONSOLE_LINES))
+    return "\n".join(lines)
+
+
 def compact(text):
-    """Return the short form of one Unity_RunCommand answer, or None when it is not one."""
+    """Return the short form of one Unity_RunCommand / Unity_GetConsoleLogs answer, or None when it is neither."""
     t = text.strip()
     for tag in ("<error>", "</error>"):
         t = t.replace(tag, "")
@@ -48,6 +86,8 @@ def compact(text):
     if not isinstance(d, dict) or not isinstance(d.get("data"), dict):
         return None
     data = d["data"]
+    if isinstance(data.get("logs"), list) and "totalCount" in data:
+        return compact_console(data)
     if "localFixedCode" not in data and "executionLogs" not in data and "compilationLogs" not in data:
         return None
     if data.get("isCompilationSuccessful") is False:

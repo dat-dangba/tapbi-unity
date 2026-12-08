@@ -10,6 +10,8 @@
     {
       "name": "tapbi-unity",
       "source": "./",
+      "homepage": "https://github.com/dat-dangba/tapbi-unity",
+      "repository": "https://github.com/dat-dangba/tapbi-unity",
       "description": "Tapbi Unity tools. Skill check-unity-mcp: quick check of the unity-mcp connection to the open Unity project. Skill setup-unity-instructions: copy instruction files into a Unity project and create its Docs folders. Skill setup-scene: create and set up BootstrapScene + GameScene (Metal/Bootstrap). Skill create-ui: build a uGUI prefab from Figma, PSD or PNG. Skill write-feature-spec: write a technical spec from a GDD HTML file split it into tasks and keep a task progress board. Skill implement-task: implement a task or a whole spec's available tasks and update their status. Skill update-spec: apply later changes (answers, rules, new GDD) to a spec and its tasks. Skill review-code: review code changes against the project guidelines. Skill auto-test: auto test tasks and specs in the Unity Editor and record the results."
     }
   ]

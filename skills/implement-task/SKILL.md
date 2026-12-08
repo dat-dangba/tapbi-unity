@@ -143,6 +143,16 @@ calls fail with "Unity not detected" for about 20 s: wait, then read errors with
 Fix errors and warnings that come from this task's files, then check again. An error you cannot fix after two
 rounds, or one coming from code outside the task: stop (step 6, then end the run).
 
+Then scan the task's `.cs` files for project-rule violations (scanner of the `review-code` skill):
+
+```bash
+python3 -I "$S/../review-code/scripts/scan.py" <the task's .cs files>
+```
+
+Read each `error` finding in the code: a real one in this task's code is fixed now (then compile again); a false
+positive is ignored. `warn` findings in this task's code are fixed when the fix stays inside the task, otherwise
+listed under "Ghi chú" of the result.
+
 ### 5. Check the done criteria
 
 Go through "Tiêu chí hoàn thành" one by one and tick (`- [x]`) only what you verified: by reading the code,
@@ -212,4 +222,5 @@ Short, in Vietnamese:
 - when criteria are left "cần kiểm tay", suggest `/auto-test <ids>` to check those the Editor can run;
 - last, the commit reminder from step 8 as one question (proposed message in a code block).
 
-Do not paste code. Suggest reviewing the changes before committing when several tasks were done.
+Do not paste code. Suggest reviewing the changes before committing when several tasks were done
+(`/review-code SPEC-<NNN>` or `/review-code` on the uncommitted changes).

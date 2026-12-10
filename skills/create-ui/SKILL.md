@@ -2,7 +2,7 @@
 name: create-ui
 description: 'Build a uGUI screen as a prefab in Assets/_Project/Prefabs/UI from a Figma frame link, a PSD file or a flat PNG mockup, reusing project sprites and TMP fonts, then attach its BaseUI screen script (an existing one, or a new one it creates). Use when the user runs /create-ui <figma link | path/to/file.psd | path/to/file.png>.'
 argument-hint: <figma-url | path/to/file.psd | path/to/file.png>
-allowed-tools: Read, mcp__unity-mcp__Unity_GetConsoleLogs, mcp__plugin_figma_figma__get_screenshot, mcp__plugin_figma_figma__get_design_context, mcp__plugin_figma_figma__download_assets
+allowed-tools: Read, mcp__unity-mcp__Unity_GetConsoleLogs, mcp__figma-local__connection_status, mcp__figma-local__dump_frame, mcp__figma-local__export_assets, mcp__plugin_figma_figma__get_screenshot, mcp__plugin_figma_figma__get_design_context, mcp__plugin_figma_figma__download_assets
 ---
 
 # create-ui
@@ -18,8 +18,10 @@ own preview scene, so no scene is opened or changed.
 | path ending in `.psd` / `.psb` | Photoshop file |
 | path ending in `.png` / `.jpg` | Flat mockup, built ONLY from sprites already in `Assets/_Project/Images/UI` |
 
-This file covers a PSD source in full. **Figma**: also Read `reference/figma.md`; **PNG/JPG**: also Read
-`reference/png.md`, once, before step 1. They replace the Figma/PNG parts of steps 1 and 2 only.
+This file covers a PSD source in full. **Figma**: also Read `reference/figma-local.md` (figma-local first; it sends
+you to `reference/figma.md`, the official Figma connector, only when figma-local is not installed or the user picks
+it); **PNG/JPG**: also Read `reference/png.md`, once, before step 1. They replace the Figma/PNG parts of steps 1 and
+2 only.
 
 Relative paths are resolved from the Unity project root (the working directory, the folder that holds `Assets/`).
 If the argument is missing or the file doesn't exist, ask for it and stop.
@@ -35,8 +37,8 @@ Track the steps below in your task-list tool.
   nothing else runs, nothing changes.
 - **Never hand-write C# build code or a whole spec.json.** The spec writers write the spec;
   `UIBuilder.CheckFonts(...)` and `UIBuilder.Build(spec)` each take ONE `Unity_RunCommand`.
-- **Speed.** A PSD build is about 5 tool calls (+2 when you write a rename map). Figma reads are only those
-  `reference/figma.md` lists. Run independent calls in parallel. Look at images only where the steps say to.
+- **Speed.** A PSD build is about 5 tool calls (+2 when you write a rename map). Figma reads are only those the
+  Figma reference file lists. Run independent calls in parallel. Look at images only where the steps say to.
 - **Existing prefab** (`EXISTS: …`): ASK whether to overwrite (`--replace`) or use another name (`--name X`). Say
   clearly that overwriting keeps the prefab GUID but rebuilds the whole hierarchy: components, onClick wiring and
   edits added to that prefab by hand are lost (only the screen script is attached again, in step 3b), and scene
@@ -59,7 +61,8 @@ every path, C# strings included (macOS, Linux and Windows Git Bash).
 | `unity/UIBuilder.cs` | template of `Assets/_Project/Editor/UIBuilder.cs`: `DatdbUI.UIBuilder.CheckFonts(keys…)`, `DatdbUI.UIBuilder.Build(specPath)`, `DatdbUI.UIBuilder.AttachScript(prefabPath, className)` |
 | `reference/spec.md` | spec.json format, the conventions in detail (naming, images, 9-slice, nesting, text effects) and the report fields. Read it before editing a spec by hand |
 | `scripts/make_spec.py` | PSD → spec.json; `--fonts-only` prints `{font: [text layers]}` (~1 s) |
-| `reference/figma.md`, `reference/png.md` | steps 1–2 for a Figma / PNG source (`figma_dump.js`, `figma_spec.py`, `match_sprites.py`, `png_spec.py`) |
+| `reference/figma-local.md` | steps 1–2 for a Figma source through figma-local (`dump_frame`, `export_assets`, `figma_spec.py`); routes to `figma.md` |
+| `reference/figma.md`, `reference/png.md` | steps 1–2 for a Figma source through the official connector / a PNG source (`figma_dump.js`, `figma_spec.py`, `match_sprites.py`, `png_spec.py`) |
 | `scripts/verify.py` | diff vs the reference, `sheet.png`, `strokes.png` |
 | `scripts/spec_common.py`, `psd_inspect.py`, `psd_export.py` | shared modules |
 
@@ -135,7 +138,7 @@ $PY -I -B $S/scripts/make_spec.py <file.psd> . <scratchpad>/build_<name> [--name
 ```
 
 ### Figma / PNG
-As `reference/figma.md` / `reference/png.md` say.
+As `reference/figma-local.md` (or `reference/figma.md`) / `reference/png.md` say.
 
 ### Every source: read the summary
 `new_sprites`, `reused`, `move_to_common`, `sliced`, `unused_sprites`, `renamed`, `sprite_renames`, `nested` and
@@ -144,7 +147,7 @@ As `reference/figma.md` / `reference/png.md` say.
 ### Rename map (automatic, no confirmation)
 When no map exists (no `<source>.names.json`, no `--names`) and some layer names don't follow the naming rule
 (auto names like `Group 5`, `Rectangle 11`, `Shape 1 copy`, or content-named texts):
-1. Look at the design once (PSD: `<build>/psd_export/_composite.png`; Figma: the screenshot) to tell each layer's
+1. Look at the design once (PSD: `<build>/psd_export/_composite.png`; Figma: the screenshot, or `<build>/assets/reference.png` with figma-local) to tell each layer's
    role. Exported sizes or average colors of the layers' PNGs help with layers that are hard to spot.
 2. Write the map `{"<layer name or source path>": "NewName"}`: a key for every layer that needs a new name, none
    for layers already following the rule. Repeated shapes share a stem (`Sparkle1..3`). PSD/PNG: save it as

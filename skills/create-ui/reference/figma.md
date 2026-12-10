@@ -1,6 +1,7 @@
 # create-ui: Figma source
 
-Read this only when the argument is a Figma link. Steps 0, 3, 3b, 4 and 5 are in `SKILL.md`.
+Read this only when `reference/figma-local.md` sends you here (figma-local is not installed, or the user chose the
+official connector). Steps 0, 3, 3b, 4 and 5 are in `SKILL.md`.
 
 ## Step 1: fonts
 

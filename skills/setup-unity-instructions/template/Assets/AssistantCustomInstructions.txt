@@ -13,7 +13,7 @@
 - All project content is in `Assets/_Project/`. Scripts:
   - `Scripts/Managers/Game/<Name>Manager/` (+ `GameServices.cs`); save data classes (`DataSave` + `<Feature>Data`) in `Managers/Game/SaveManager/Data/`.
   - `Scripts/Managers/Sdk/<Name>/` (`AdsManager`, `InAppPurchase`, `FirebaseManager/AdConfig`, `GameAnalytics`) + `SdkServices.cs`.
-  - `Scripts/UI/<ScreenName>/` (screen + its texts; its buttons in `Scripts/UI/<ScreenName>/Buttons/`), `Scripts/Enums/`, `Events/`, `GameActions/`, `Utils/`.
+  - `Scripts/UI/<ScreenName>/` (screen + its texts; its buttons in `Scripts/UI/<ScreenName>/Buttons/`), `Scripts/UI/_Common/` (shared bases: `Buttons/`, `UI/`), `Scripts/Enums/`, `Events/`, `GameActions/`, `Utils/`.
 - Assets: `Prefabs/UI/` (screen prefab name == BaseUI class name), `Prefabs/GamePlay/`, `Prefabs/VFX/`, `Scenes/`, `ScriptableObjects/`, `Images/`, `Fonts/`, `Audio/`, `Animations/`, `Materials/`, `Shaders/`, `Model3D/`, `Editor/`, `Resources/`.
 - Scenes:
   - `BootstrapScene` (index 0): `SdkBootstrap` + persistent `GameBootstrap` (Save, Internet, Sound, Vibrate, NetworkTime) + `LoadingUI` (BaseLoading), which loads index 1.
@@ -34,14 +34,16 @@
   - Suffixes: `So` ScriptableObjects, `Manager`, `UI` screens, `Button`.
 - No namespace for project scripts (global). Use `Metal.*` namespaces; never `Eagle.Core`.
 - One public type per file, file name == type name.
-- Inspector data: `[SerializeField] private Type _name;`, never public fields; expose via read-only properties.
+- Inspector data: `[SerializeField] private Type _name;`, never public fields; expose via read-only properties. Exceptions (public fields required): `RemoteConfigData` and `AdConfig` classes (PascalCase); `BaseBuildConfig` subclasses (snake_case, field name = config key).
 - Editor-only code inside `#if UNITY_EDITOR`; editor scripts in `_Project/Editor/`.
 - `//todo:` for placeholders. Short comments, only when intent is unclear.
 
 ## 4. Base classes & references
 - Never plain MonoBehaviour. Use `BaseMonoBehaviour` (`protected override` Awake/OnEnable/OnDisable/Start, call base), `BaseUI`, `BaseButton` (`protected override void OnClick()`), `BaseText`.
+- Ads/IAP UI: inherit the bases in `Scripts/UI/_Common/` instead of calling `SdkServices.Ads`/`IAP` directly: `BaseRewardedAdButton`, `BaseInterstitialAdButton`, `BaseIAPButton`, `BaseBannerAdUI` (screens with a banner).
 - `BaseSpawner<TSpawner, T>`: override `IsDontDestroyOnLoad` and `GetPrefab()`.
 - ScriptableObject: `[CreateAssetMenu(fileName = "NewXxx", menuName = "ScriptableObject/Xxx", order = 1)]`, script in `_Project/ScriptableObjects/_Scripts/`, assets in `_Project/ScriptableObjects/`.
+- Build config: `GameConfigSo : BaseBuildConfig` (feedback email, policy link...). At build time each public field of its asset is written to the native config with the field name as key; read with `GameConfig.GetConfig("email_feedback", defaultValue)` (`Metal`; returns the default in Editor). Don't rename fields without updating their readers; no secrets.
 - Follow the templates in `Assets/ScriptTemplates`. Prefer overriding Metal hooks over re-implementing.
 - References: wire serialized fields with AutoReference (`using Teo.AutoReference;`), not Inspector drag & drop or runtime `GetComponent`/`Find`. Works on `T`, `T[]`, `List<T>`; a single field takes the first match.
   - Hierarchy: `[Get]`, `[GetInChildren]`, `[GetInParent]`, `[GetInSiblings]`, `[FindInScene]`; filters `[Name("X")]`, `[IgnoreSelf]`, `[Tag("X")]`, `[Layer("X")]`, `[FilterBy(nameof(M))]`. e.g. `[SerializeField, GetInChildren, Name("Progress")] private Image _progress;`
@@ -73,8 +75,8 @@
 
 ## 7. SDK rules
 - Game code uses SDKs only through `SdkServices`, never MaxSdk/GoogleMobileAds/Firebase/Adjust APIs.
-- Wrap optional-module code in `HAS_METAL_ADS`, `HAS_METAL_IAP`, `HAS_METAL_FIREBASE`, `HAS_METAL_GAME_ANALYTICS`, `HAS_METAL_BASE_GAME`; must compile with any module removed.
-- Ad rules in `AdsCondition`/`AdPlacement`; config from Remote Config (`RemoteConfigData`, `AdConfig`) with safe defaults.
+- Core game code must compile without `Scripts/Managers/Sdk/` and `Scripts/UI/_Common/`. Core classes reach SDKs through `partial` hooks implemented in `Managers/Sdk/` (e.g. `LoadingUI.AppOpenAd.cs`, `BaseGameManager.Analytics.cs`), with module code there wrapped in `HAS_METAL_ADS`, `HAS_METAL_IAP`, `HAS_METAL_FIREBASE`, `HAS_METAL_GAME_ANALYTICS`.
+- Ad rules in `AdsCondition`/`AdPlacement`; config from Remote Config (`RemoteConfigData`, `AdConfig`) with safe defaults. New placement = constant in `AdPlacement` + config field in `RemoteConfigData` with that `AdPlacement`; without the config the ad never shows.
 - Analytics include `LevelId = GameServices.Data.Level + 1`, `LevelAttempt`, `LevelProgress = GameServices.Game.GetLevelProgress()` when available.
 - Never hardcode/log keys, tokens, ad unit ids or receipts.
 - Rewarded ads: reward only in success callback; handle not-ready and no-internet (`GameServices.Internet`).

@@ -15,7 +15,7 @@
 - Toàn bộ nội dung project nằm trong `Assets/_Project/`. Script:
   - `Scripts/Managers/Game/<Name>Manager/` (+ `GameServices.cs`); class dữ liệu save (`DataSave` + `<Feature>Data`) trong `Managers/Game/SaveManager/Data/`.
   - `Scripts/Managers/Sdk/<Name>/` (`AdsManager`, `InAppPurchase`, `FirebaseManager/AdConfig`, `GameAnalytics`) + `SdkServices.cs`.
-  - `Scripts/UI/<ScreenName>/` (màn hình + text của nó; các button của nó đặt trong `Scripts/UI/<ScreenName>/Buttons/`), `Scripts/Enums/`, `Events/`, `GameActions/`, `Utils/`.
+  - `Scripts/UI/<ScreenName>/` (màn hình + text của nó; các button của nó đặt trong `Scripts/UI/<ScreenName>/Buttons/`), `Scripts/UI/_Common/` (các base dùng chung: `Buttons/`, `UI/`), `Scripts/Enums/`, `Events/`, `GameActions/`, `Utils/`.
 - Asset: `Prefabs/UI/` (tên prefab màn hình == tên class BaseUI), `Prefabs/GamePlay/`, `Prefabs/VFX/`, `Scenes/`, `ScriptableObjects/`, `Images/`, `Fonts/`, `Audio/`, `Animations/`, `Materials/`, `Shaders/`, `Model3D/`, `Editor/`, `Resources/`.
 - Scene:
   - `BootstrapScene` (index 0): `SdkBootstrap` + `GameBootstrap` tồn tại suốt game (Save, Internet, Sound, Vibrate, NetworkTime) + `LoadingUI` (BaseLoading), load index 1.
@@ -36,14 +36,16 @@
   - Hậu tố: `So` cho ScriptableObject, `Manager`, `UI` cho màn hình, `Button`.
 - Script của project không dùng namespace (global). Dùng namespace `Metal.*`; không bao giờ dùng `Eagle.Core`.
 - Mỗi file một type public, tên file == tên type.
-- Dữ liệu Inspector: `[SerializeField] private Type _name;`, không dùng public field; expose qua property chỉ đọc.
+- Dữ liệu Inspector: `[SerializeField] private Type _name;`, không dùng public field; expose qua property chỉ đọc. Ngoại lệ (bắt buộc public field): `RemoteConfigData` và các class `AdConfig` (PascalCase); class kế thừa `BaseBuildConfig` (snake_case, tên field = key config).
 - Code chỉ cho editor bọc trong `#if UNITY_EDITOR`; script editor đặt trong `_Project/Editor/`.
 - `//todo:` cho chỗ để trống. Comment ngắn, chỉ khi ý đồ không rõ.
 
 ## 4. Base class & reference
 - Không dùng MonoBehaviour thuần. Dùng `BaseMonoBehaviour` (`protected override` Awake/OnEnable/OnDisable/Start, gọi base), `BaseUI`, `BaseButton` (`protected override void OnClick()`), `BaseText`.
+- UI có quảng cáo/IAP: kế thừa các base trong `Scripts/UI/_Common/` thay vì gọi thẳng `SdkServices.Ads`/`IAP`: `BaseRewardedAdButton`, `BaseInterstitialAdButton`, `BaseIAPButton`, `BaseBannerAdUI` (màn hình có banner).
 - `BaseSpawner<TSpawner, T>`: override `IsDontDestroyOnLoad` và `GetPrefab()`.
 - ScriptableObject: `[CreateAssetMenu(fileName = "NewXxx", menuName = "ScriptableObject/Xxx", order = 1)]`, script đặt trong `_Project/ScriptableObjects/_Scripts/`, asset đặt trong `_Project/ScriptableObjects/`.
+- Build config: `GameConfigSo : BaseBuildConfig` (email feedback, link policy...). Lúc build, mỗi public field của asset được ghi vào config native với key là tên field; đọc bằng `GameConfig.GetConfig("email_feedback", defaultValue)` (`Metal`; trong Editor trả về giá trị mặc định). Không đổi tên field mà không sửa chỗ đọc; không để secret.
 - Viết theo các template trong `Assets/ScriptTemplates`. Ưu tiên override hook của Metal thay vì tự viết lại.
 - Reference: gán field serialized bằng AutoReference (`using Teo.AutoReference;`), không kéo thả trong Inspector và không `GetComponent`/`Find` lúc runtime. Dùng được cho `T`, `T[]`, `List<T>`; field đơn lấy kết quả khớp đầu tiên.
   - Trong hierarchy: `[Get]`, `[GetInChildren]`, `[GetInParent]`, `[GetInSiblings]`, `[FindInScene]`; bộ lọc `[Name("X")]`, `[IgnoreSelf]`, `[Tag("X")]`, `[Layer("X")]`, `[FilterBy(nameof(M))]`. vd: `[SerializeField, GetInChildren, Name("Progress")] private Image _progress;`
@@ -75,8 +77,8 @@
 
 ## 7. Quy tắc SDK
 - Code game chỉ dùng SDK qua `SdkServices`, không gọi API MaxSdk/GoogleMobileAds/Firebase/Adjust.
-- Code của module tùy chọn bọc trong `HAS_METAL_ADS`, `HAS_METAL_IAP`, `HAS_METAL_FIREBASE`, `HAS_METAL_GAME_ANALYTICS`, `HAS_METAL_BASE_GAME`; phải compile được khi gỡ bất kỳ module nào.
-- Quy tắc quảng cáo trong `AdsCondition`/`AdPlacement`; cấu hình lấy từ Remote Config (`RemoteConfigData`, `AdConfig`) với giá trị mặc định an toàn.
+- Code game lõi phải compile được khi không có `Scripts/Managers/Sdk/` và `Scripts/UI/_Common/`. Class lõi nối với SDK qua `partial` hook được cài đặt trong `Managers/Sdk/` (vd `LoadingUI.AppOpenAd.cs`, `BaseGameManager.Analytics.cs`), code của module ở đó bọc trong `HAS_METAL_ADS`, `HAS_METAL_IAP`, `HAS_METAL_FIREBASE`, `HAS_METAL_GAME_ANALYTICS`.
+- Quy tắc quảng cáo trong `AdsCondition`/`AdPlacement`; cấu hình lấy từ Remote Config (`RemoteConfigData`, `AdConfig`) với giá trị mặc định an toàn. Vị trí quảng cáo mới = hằng số trong `AdPlacement` + field config trong `RemoteConfigData` có `AdPlacement` đó; thiếu config thì quảng cáo không bao giờ hiện.
 - Analytics kèm `LevelId = GameServices.Data.Level + 1`, `LevelAttempt`, `LevelProgress = GameServices.Game.GetLevelProgress()` khi có.
 - Không hardcode/log key, token, ad unit id hay biên lai mua hàng.
 - Quảng cáo có thưởng: chỉ trao thưởng trong callback thành công; xử lý chưa sẵn sàng và không có mạng (`GameServices.Internet`).

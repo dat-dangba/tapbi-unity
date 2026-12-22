@@ -42,6 +42,27 @@ public class ShopConfigData
 }
 """
 
+COMMON_BUTTON = """using Metal.BaseGame;
+
+public abstract class BaseRewardedAdButton : BaseButton
+{
+    protected override void OnClick()
+    {
+        SdkServices.Ads.ShowRewardedAd("p", null, null);
+    }
+}
+"""
+CORE_BUTTON = COMMON_BUTTON.replace("abstract class BaseRewardedAdButton", "class DirectAdButton")
+BUILD_CONFIG = """using Metal;
+using UnityEngine;
+
+public class GameConfigSo : BaseBuildConfig
+{
+    public string email_feedback = "a@b.c";
+}
+"""
+PLAIN_SO = BUILD_CONFIG.replace("GameConfigSo : BaseBuildConfig", "LevelSo : ScriptableObject")
+
 
 def write(root, rel, text):
     path = os.path.join(root, rel)
@@ -70,6 +91,10 @@ class ScanTests(unittest.TestCase):
         shutil.copy(os.path.join(HERE, "ShopUI.fixture.cs"), os.path.join(r, "Assets/_Project/Scripts/UI/Shop/ShopUI.cs"))
         write(r, "Assets/_Project/Scripts/UI/Shop/Plain.cs", PLAIN)
         write(r, "Assets/_Project/Scripts/UI/Shop/ShopConfigData.cs", POCO)
+        write(r, "Assets/_Project/Scripts/UI/_Common/Buttons/BaseRewardedAdButton.cs", COMMON_BUTTON)
+        write(r, "Assets/_Project/Scripts/UI/Shop/DirectAdButton.cs", CORE_BUTTON)
+        write(r, "Assets/_Project/ScriptableObjects/_Scripts/GameConfigSo.cs", BUILD_CONFIG)
+        write(r, "Assets/_Project/ScriptableObjects/_Scripts/LevelSo.cs", PLAIN_SO)
         p = subprocess.run([sys.executable, "-I", "-B", SCAN, "--git"], cwd=r, capture_output=True, text=True)
         cls.out = p.stdout
         cls.rows = [l.split(" ", 3) for l in p.stdout.splitlines() if l.split(" ")[0] in ("error", "warn", "nit")]
@@ -103,6 +128,13 @@ class ScanTests(unittest.TestCase):
         self.assertFalse([x for x in self.rows if x[2].startswith(shop + ":") and int(x[2].split(":")[1]) > 43])
         self.assertFalse([x for x in self.rows if "ShopConfigData" in x[2]])
         self.assertIn("SAVE_CHECK=done", self.out)
+
+    def test_guideline_exceptions(self):
+        rules = lambda name: [x[1] for x in self.rows if f"/{name}.cs:" in x[2]]
+        self.assertEqual(rules("BaseRewardedAdButton"), [])        # UI/_Common goes away with the SDK folder
+        self.assertEqual(rules("DirectAdButton"), ["METAL_IF"])    # same code outside _Common
+        self.assertEqual(rules("GameConfigSo"), [])                # BaseBuildConfig: public fields are the config keys
+        self.assertEqual(rules("LevelSo"), ["PUBLIC_FIELD"])       # any other ScriptableObject
 
 
 if __name__ == "__main__":

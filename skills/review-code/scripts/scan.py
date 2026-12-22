@@ -26,8 +26,10 @@ SAVE_DATA_DIR = "Assets/_Project/Scripts/Managers/Game/SaveManager/Data/"
 SAVE_MANAGER = "Assets/_Project/Scripts/Managers/Game/SaveManager/SaveManager.cs"
 SDK_DIR = "Assets/_Project/Scripts/Managers/Sdk/"
 SDK_FACADE = SDK_DIR + "SdkServices.cs"
+UI_COMMON_DIR = "Assets/_Project/Scripts/UI/_Common/"  # shared ads / IAP UI bases, installed with the SDK folder
 MODULE_DIRS = {"HAS_METAL_ADS": SDK_DIR + "AdsManager/", "HAS_METAL_IAP": SDK_DIR + "InAppPurchase/",
                "HAS_METAL_GAME_ANALYTICS": SDK_DIR + "GameAnalytics/", "HAS_METAL_FIREBASE": SDK_DIR + "FirebaseManager/"}
+BUILD_CONFIG_CLASS = re.compile(r"\bclass\s+\w+\s*:\s*BaseBuildConfig\b")  # public field name = native config key
 UNITY_CLASS = re.compile(r"\bclass\s+\w+\s*(<[^>]*>)?\s*:\s*[^{]*\b(MonoBehaviour|ScriptableObject|Base[A-Z]\w*)")
 
 HOT_METHOD = re.compile(r"\bvoid\s+(Update|LateUpdate|FixedUpdate|Tick|OnGUI)\s*\(")
@@ -189,6 +191,7 @@ class Scanner:
         editor = "/Editor/" in path
         whole = "\n".join(code)
         unity_class = bool(UNITY_CLASS.search(whole))
+        build_config = bool(BUILD_CONFIG_CLASS.search(whole))
         keep = (lambda i: True) if changed is None else (lambda i: (i + 1) in changed)
         file_changed = changed is None or bool(changed)
 
@@ -225,11 +228,11 @@ class Scanner:
                 if re.search(r"^\s*namespace\s", c):
                     add("warn", "NAMESPACE", i, "script project không dùng namespace (global)")
                 m = PUBLIC_FIELD.search(c)
-                if m and unity_class and not path.startswith(SAVE_DATA_DIR):
+                if m and unity_class and not build_config and not path.startswith(SAVE_DATA_DIR):
                     add("warn", "PUBLIC_FIELD", i, "public field: [SerializeField] private _name + property chỉ đọc")
             for rx, symbol in METAL_MODULES:
-                # A module's own wrapper folder and the SdkServices facade go away with the module: not checked.
-                if path == SDK_FACADE or path.startswith(MODULE_DIRS[symbol]):
+                # A module's own wrapper folder, the SdkServices facade and UI/_Common go away with the SDK: not checked.
+                if path == SDK_FACADE or path.startswith((MODULE_DIRS[symbol], UI_COMMON_DIR)):
                     continue
                 if rx.search(c) and not inside(defs[i], symbol):
                     add("warn", "METAL_IF", i, f"module tùy chọn ngoài #if {symbol}: không compile được khi bỏ module")

@@ -41,7 +41,13 @@ Severity: **error** = breaks the build, loses player data, gives a reward wrongl
 - Rewarded ad: the reward is given only in the success callback; not-ready and no-internet
   (`GameServices.Internet`) handled with feedback to the player. (error if the reward is given elsewhere)
 - IAP: items granted only on purchase success; restore handled where the feature needs it.
-- Code using an optional module inside its `#if HAS_METAL_*` (scan reports candidates as METAL_IF).
+- Core code compiles without `Scripts/Managers/Sdk/` and `Scripts/UI/_Common/`: it reaches SDKs through `partial`
+  hooks implemented in `Managers/Sdk/`, module code there inside `#if HAS_METAL_*` (scan reports candidates as
+  METAL_IF; `UI/_Common/` is exempt).
+- Ads / IAP buttons and banner screens inherit the `UI/_Common/` bases instead of calling `SdkServices.Ads` / `IAP`.
+- New ad placement: constant in `AdPlacement` + config field in `RemoteConfigData` (without it the ad never shows).
+- `BaseBuildConfig` subclasses: public snake_case fields are expected (field name = config key); a renamed field
+  needs its `GameConfig.GetConfig` readers updated; no secrets.
 - Analytics events carry `LevelId = GameServices.Data.Level + 1`, `LevelAttempt`, `LevelProgress` when available.
 - No keys, tokens, ad unit ids or receipts hard-coded or logged.
 - Remote Config values read with a safe default.
